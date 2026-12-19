@@ -67,7 +67,7 @@ public:
     float correctionCents() const noexcept { return outCents_.load(std::memory_order_relaxed); }
 
 private:
-    struct Mark { int64_t pos; float period; };
+    struct Mark { double pos; float period; };   // fractional: marks are aligned to a fraction of a sample
     struct Entry { int64_t time; float ratio, period; bool voiced; };
 
     float readInterp(const std::vector<float>& ring, double pos) const noexcept;
@@ -89,7 +89,8 @@ private:
     static constexpr int kMarks = 64;
     Mark marks_[kMarks] = {};
     int markHead_ = 0, markCount_ = 0;
-    int64_t lastMark_ = 0;
+    double lastMark_ = 0.0;
+    float markCorr(double ref, double pos, int half, int stride) const noexcept;
     // detection history (ratio/period by time)
     static constexpr int kEntries = 64;
     Entry entries_[kEntries] = {};
@@ -104,6 +105,9 @@ private:
     float speedMs_ = 40.f, humanize_ = 0.3f, transitionMs_ = 60.f, strength_ = 1.f, transpose_ = 0.f, detune_ = 0.f;
     float formantShift_ = 0.f, engage_ = 0.f;
     bool pitchOn_ = false;
+    // Wet amount: 0 = the delayed input passes through untouched (Morph Wheel on but not at Hard Tune,
+    // Formant at 0 st), 1 = resynthesised. Ramped so engaging never clicks.
+    float wet_ = 0.f, wetTarget_ = 0.f, wetCoef_ = 0.f;
     std::atomic<float> outHz_{0.f}, outNote_{-1.f}, outCents_{0.f};
 };
 

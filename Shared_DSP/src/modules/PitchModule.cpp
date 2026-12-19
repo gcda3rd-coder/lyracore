@@ -118,6 +118,7 @@ float PitchDetector::detect(const float* x, int W, double sr, float minHz, float
 // ============================================================== PitchCorrector
 void PitchCorrector::prepare(const PrepareInfo& info) {
     sr_ = info.sampleRate;
+    wetCoef_ = float(1.0 - std::exp(-1.0 / (0.02 * sr_)));   // 20 ms engage/disengage ramp
     const int scale = sr_ > 100000.0 ? 4 : (sr_ > 50000.0 ? 2 : 1);
     windowMix_ = 2048 * scale;      // >= 2 periods down to ~47 Hz
     windowTrk_ = 1024 * scale;
@@ -141,12 +142,13 @@ void PitchCorrector::reset() noexcept {
     t_ = 0;
     hopCount_ = 0;
     markHead_ = markCount_ = 0;
-    lastMark_ = 0;
+    lastMark_ = 0.0;
     entryHead_ = entryCount_ = 0;
     nextSynth_ = 0.0;
     curNote_ = noteSm_ = -1.f;
     mAvg_ = corrSm_ = 0.f;
     wasVoiced_ = false;
+    wet_ = wetTarget_;   // after a reset (inside a muted transition) start at the current setting
     outHz_.store(0.f);
     outNote_.store(-1.f);
     outCents_.store(0.f);
@@ -177,6 +179,7 @@ void PitchCorrector::update(const ParamCache& c) noexcept {
     detune_ = c[PitchDetune];
     engage_ = c.pitchEngage;
     formantShift_ = c.on(FmtEnable) ? c[FmtShift] : 0.f;
+    wetTarget_ = std::max(engage_, std::fabs(formantShift_) > 1e-4f ? 1.f : 0.f);
     // The analysis window decides the lowest pitch that can be tracked (70 Hz in Mix, 100 Hz in Tracking).
     minHz_ = std::max(c[PitchRangeLow], tracking_ ? 100.f : 70.f);
     maxHz_ = std::max(c[PitchRangeHigh], minHz_ * 2.f);
@@ -290,13 +293,12 @@ void PitchCorrector::addGrain() noexcept {
         double bestDist = 1e30;
         for (int k = 0; k < markCount_; ++k) {
             const Mark& mk = marks_[(markHead_ - 1 - k + kMarks) % kMarks];
-            const double d = std::fabs(double(mk.pos) - c);
+            const double d = std::fabs(mk.pos - c);
             if (d < bestDist) { bestDist = d; best = (markHead_ - 1 - k + kMarks) % kMarks; }
         }
         Ta = marks_[best].period;
         ratio = e.ratio;
-        center = double(marks_[best].pos);
-        if (std::fabs(ratio - 1.f) < 1e-3f && std::fabs(F - 1.f) < 1e-3f) c = center;   // in tune: follow the marks exactly
+        center = marks_[best].pos;
     }
     const double halfOut = double(Ta) / double(F);
     const double spacing = double(Ta) / double(ratio);
@@ -315,6 +317,15 @@ void PitchCorrector::addGrain() noexcept {
     nextSynth_ = c + spacing;
 }
 
+float PitchCorrector::markCorr(double ref, double pos, int half, int stride) const noexcept {
+    float xy = 0.f, xx = 1e-12f, yy = 1e-12f;
+    for (int k = -half; k <= half; k += stride) {
+        const float a = readInterp(inM_, pos + k), b = readInterp(inM_, ref + k);
+        xy += a * b; xx += a * a; yy += b * b;
+    }
+    return xy / std::sqrt(xx * yy);
+}
+
 void PitchCorrector::process(float* L, float* R, int n) noexcept {
     if (!active_) return;
     const float unvoicedPeriod = float(sr_ * 0.005);
@@ -328,19 +339,41 @@ void PitchCorrector::process(float* L, float* R, int n) noexcept {
 
         // analysis marks, one per period, snapped to the waveform peak; a grain needs one period after its mark
         for (;;) {
-            const Entry& e = entryAt(lastMark_);
+            const Entry& e = entryAt(int64_t(lastMark_));
             const float per = e.voiced ? e.period : unvoicedPeriod;
-            const int64_t cand = lastMark_ + int64_t(std::lround(per));
-            if (cand + int64_t(per) > t_ - 1) break;
-            int64_t pos = cand;
+            double pos = lastMark_ + double(per);
+            if (pos + double(per) > double(t_ - 1)) break;
             if (e.voiced) {
-                const int64_t r = int64_t(per * 0.25f);
-                float best = -1e30f;
-                for (int64_t p = cand - r; p <= cand + r; ++p) {
-                    const float v = inM_[size_t(p & mask_)];
-                    if (v > best) { best = v; pos = p; }
+                // Align each mark with the previous one by waveform similarity (normalised cross-correlation
+                // over one period, sampled sparsely to bound the cost), refined to a fraction of a sample.
+                // Snapping to the highest sample instead flips between two near-equal peaks when a harmonic
+                // is strong; whole-sample alignment lets small errors add up and detunes the output.
+                const int half = int(per * 0.5f);
+                const int stride = std::max(1, half / 32);
+                const bool haveRef = markCount_ > 0 && lastMark_ - half >= double(t_ - ring_ + 8);
+                const int64_t c0 = int64_t(std::lround(pos)), r = int64_t(per * 0.25f);
+                if (haveRef) {
+                    float best = -1e30f;
+                    int64_t bp = c0;
+                    for (int64_t q = c0 - r; q <= c0 + r; ++q) {
+                        const float v = markCorr(lastMark_, double(q), half, stride);
+                        if (v > best) { best = v; bp = q; }
+                    }
+                    const float ym = markCorr(lastMark_, double(bp - 1), half, 1);
+                    const float y0 = markCorr(lastMark_, double(bp), half, 1);
+                    const float yp = markCorr(lastMark_, double(bp + 1), half, 1);
+                    const float den = ym - 2.f * y0 + yp;
+                    double frac = den < -1e-9f ? double(0.5f * (ym - yp) / den) : 0.0;
+                    frac = std::clamp(frac, -0.5, 0.5);
+                    pos = double(bp) + frac;
+                } else {
+                    float best = -1e30f;
+                    for (int64_t q = c0 - r; q <= c0 + r; ++q) {
+                        const float v = inM_[size_t(q & mask_)];
+                        if (v > best) { best = v; pos = double(q); }
+                    }
                 }
-                if (pos <= lastMark_) pos = cand;
+                if (pos <= lastMark_ + 0.5 * double(per)) pos = lastMark_ + double(per);
             }
             marks_[markHead_] = Mark{ pos, per };
             markHead_ = (markHead_ + 1) % kMarks;
@@ -354,8 +387,18 @@ void PitchCorrector::process(float* L, float* R, int n) noexcept {
         while (nextSynth_ - sr_ / double(minHz_) <= double(o + 1) && guard++ < 8) addGrain();
         if (o >= 0) {
             const size_t r = size_t(o & mask_);
-            L[i] = accL_[r];
-            R[i] = accR_[r];
+            wet_ += (wetTarget_ - wet_) * wetCoef_;
+            if (std::fabs(wetTarget_ - wet_) < 1e-5f) wet_ = wetTarget_;
+            if (wet_ >= 1.f) {
+                L[i] = accL_[r];
+                R[i] = accR_[r];
+            } else if (wet_ <= 0.f) {
+                L[i] = inL_[r];
+                R[i] = inR_[r];
+            } else {
+                L[i] = wet_ * accL_[r] + (1.f - wet_) * inL_[r];
+                R[i] = wet_ * accR_[r] + (1.f - wet_) * inR_[r];
+            }
             accL_[r] = accR_[r] = 0.f;
         } else {
             L[i] = R[i] = 0.f;

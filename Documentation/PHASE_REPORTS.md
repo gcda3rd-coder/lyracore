@@ -156,3 +156,79 @@ Engine.h/.cpp, Params.def (global.autoInput), test_engine.cpp, CMakeLists.txt, d
 
 ### Next step: Phase 4, pitch and morph engine
 Pitch detection (MPM), PSOLA correction with formant preservation, key/scale, retune/humanize/transition, natural and robotic modes, the ten vocal characters, formant shifting, then the Sound Morph Wheel engine.
+
+## Phase 4 — Pitch engine, vocal characters, Sound Morph Wheel (complete, 2026-12-19)
+
+### Completed
+* **Pitch detection**: McLeod Pitch Method (normalised square difference via FFT), 2048-sample window in Mix,
+  1024 in Tracking (scaled for 88.2/96 kHz and above), clarity-gated voiced/unvoiced decision.
+* **Pitch correction**: key and 11 scales, retune speed, humanize (keeps vibrato and drift around the
+  average pitch), transition, strength, transpose, fine tune, Natural and Robotic modes, note hysteresis,
+  MIDI guide (desktop; MPC effects receive no MIDI).
+* **Resynthesis**: TD-PSOLA. Analysis marks are aligned to the previous cycle by waveform similarity,
+  refined to a fraction of a sample. Formant Keep holds the spectral envelope; switching it off lets
+  formants follow the pitch.
+* **Formant shift** (-12..+12 semitones, pitch unchanged) by resampling the grains.
+* **Ten vocal characters**: Natural, Modern Rap, Melodic Rap, Hard Tune, R&B, Pop, Robotic, Vintage,
+  Deep Vocal, Bright Vocal. Choosing one writes its settings into the pitch and formant controls, which
+  stay editable; a saved session restores the written values.
+* **Sound Morph Wheel**: 12 destinations, 30 degrees apart (Clean, Warm, Thick, Bright, Aggressive,
+  Airy, Vintage, Modern, Wide, Intimate, Radio, Hard Tune), depth, intensity, glide (shortest way round),
+  8 saved positions. It is a layer over the user's values and never rewrites them. Hard Tune on the wheel
+  engages pitch correction even when Pitch Corr is off.
+* **Pass-through when not engaged**: with the wheel on but away from Hard Tune, or Formant at 0 st, the
+  pitch stage outputs the delayed input unchanged; engaging crossfades over 20 ms.
+* `lyricore_render` applies vocal characters the way the interface does.
+
+### Files created or changed
+```
+Shared_DSP/include/lyricore/modules/PitchModule.h, src/modules/PitchModule.cpp   (new)
+Morph_Engine/include/lyricore/morph/MorphEngine.h, src/MorphEngine.cpp           (new)
+Tests/test_pitch_morph.cpp                                                        (new, 14 tests)
+Engine.h/.cpp, Module.h (pitchEngage), Tools/render.cpp, Build_Scripts/build_and_test.sh, CMakeLists.txt, docs
+```
+
+### What compiled
+* Linux x86-64 GCC 13 strict warnings: clean. ARM64 + ARMv7 cross-compiles (all shared code including the
+  pitch and morph engines) with -Werror: clean.
+
+### What was tested (67 tests, 0 failures; ASan + UBSan clean; TSan clean)
+Pitch is measured independently of the plugin's own detector (Goertzel scan and band-passed zero crossings).
+
+| Area | Result |
+|---|---|
+| Detection | 82-784 Hz voices within 8 cents, clarity > 0.8; noise read as unvoiced |
+| Correction | 449 Hz (+35 c) -> +1.6 c; 431 Hz (-36 c) -> -0.1 c; C major: 375 Hz -> 392.00 Hz (G) |
+| Strength / transpose | 50%: +35 c -> +18.6 c; +3 st: 440 -> 523.0 Hz (C5 523.25) |
+| Retune speed | 60 ms after a note change: speed 0 -> 2 c off, 250 ms -> 32 c off |
+| Humanize / Robotic | Input vibrato 78 c: humanize 100% keeps 72 c; Robotic leaves 26 c |
+| Formant | +5 st with Keep: centroid 974 -> 967 Hz (held); without Keep -> 1267 Hz; Formant +5 / -5 st -> 1271 / 742 Hz with pitch unchanged |
+| Latency | Reported = measured within 1 ms (Tracking 872 vs 880 samples, Mix 1421 vs 1448 at 48 kHz) |
+| MIDI guide | Holding A4 while singing A#4 -> 440.25 Hz |
+| Characters | All ten in range; Hard Tune instant; choosing Deep Vocal writes its settings |
+| Morph Wheel | Wheel on at depth 0 = wheel off (-99 dB difference); every destination moves its parameters the stated way; full sweeps with 90-degree jumps: no clicks; slots store and recall |
+| Hard Tune on the wheel | Pitch Corr off, wheel at Hard Tune: 449 Hz -> 440.25 Hz |
+| Real-time safety | No allocation while processing with pitch, formant and morph running |
+| Owner's recordings | Share of sung moments within 10 c of a note. Track 1: 19% untreated -> Modern Rap 28%, Hard Tune 87% (median 25 c -> 4 c off). Timeline 1: 20% -> Melodic Rap 47%, Hard Tune 73%. Deep Vocal lowers Track 1's spectral centroid 318 -> 252 Hz with the pitch unchanged. No clipping; about 23x faster than real time with pitch on |
+
+### Changes made because of tests
+* Marks were snapped to the highest sample in each cycle. A strong harmonic made them flip between two
+  peaks, misaligning grains and adding roughness (vibrato measured 3x wider than sung). Marks now follow
+  the previous cycle's waveform.
+* Whole-sample mark alignment let errors add up (a 431 Hz note came out at 438.5 Hz instead of 440): marks
+  are now fractional.
+* An "in tune: copy the input" shortcut switched on and off with vibrato and made grain timing jump
+  (humanized vibrato came out at 369 c): removed. Exact pass-through is now handled by the wet/dry stage,
+  which also made the wheel at depth 0 identical to off.
+
+### Remaining problems
+1. Listening tests are the owner's: 16 before/after clips of both recordings are provided.
+2. With pitch on, latency is about 30 ms in Mix and 18 ms in Tracking at 48 kHz (the detector needs two
+   cycles of the lowest note). Fine with DAW delay compensation; Tracking mode is for monitoring while recording.
+3. Natural is deliberately gentle (70% strength, 60% humanize): on fast rap phrasing it changes little. Use
+   Modern Rap, Melodic Rap or Hard Tune for audible correction.
+4. Strong downward formant shifts on very low voices can shorten grains; heard as slight graininess below
+   about -8 st on bass voices.
+
+### Next step: Phase 5, factory presets
+50+ presets, each in a Regular and an Augmented version, built from the finished DSP, pitch and morph engines.

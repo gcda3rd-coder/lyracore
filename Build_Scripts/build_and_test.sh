@@ -28,9 +28,9 @@ for arg in "$@"; do
       OBJ="$(mktemp -d)"
       for T in aarch64-linux-gnu arm-linux-gnueabihf; do
         echo "== cross-compile $T"
-        for f in Shared_Parameters/src/*.cpp $(find Shared_DSP/src -name "*.cpp"); do
+        for f in Shared_Parameters/src/*.cpp $(find Shared_DSP/src Morph_Engine/src -name "*.cpp"); do
           python3 -m ziglang c++ -target "$T" -std=c++17 -O2 -Wall -Wextra -Werror \
-            -IShared_Parameters/include -IShared_DSP/include -c "$f" -o "$OBJ/$(basename "$f").$T.o"
+            -IShared_Parameters/include -IShared_DSP/include -IMorph_Engine/include -c "$f" -o "$OBJ/$(basename "$f").$T.o"
         done
       done
       rm -rf "$OBJ"
