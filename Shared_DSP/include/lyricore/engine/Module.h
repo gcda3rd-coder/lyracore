@@ -16,6 +16,7 @@ struct ParamCache {
     float v[params::kNumParams] = {};
     float amount = 1.f;      // global.amount as 0..1
     bool tracking = false;   // Tracking mode
+    float pitchEngage = 0.f; // how much pitch correction applies: 1 with Pitch Corr on, else the Morph Wheel's Hard Tune weight
     double sampleRate = 44100.0;
 
     float operator[](ParamId p) const noexcept { return v[p]; }

@@ -19,6 +19,8 @@
 #include "lyricore/modules/EqModules.h"
 #include "lyricore/modules/FxModules.h"
 #include "lyricore/modules/IntelligentModules.h"
+#include "lyricore/modules/PitchModule.h"
+#include "lyricore/morph/MorphEngine.h"
 #include "lyricore/params/ParameterState.h"
 
 #include <array>
@@ -51,7 +53,7 @@ private:
 // Re-orderable inserts first (0..kNumOrderable-1), then the fixed-position slots.
 enum SlotId : int {
     kSlotEq, kSlotDynEq, kSlotDeEss, kSlotDeHarsh, kSlotComp, kSlotSat, kSlotBody, kNumOrderable,
-    kSlotCleanup = kNumOrderable, kSlotRider, kSlotPar, kNumSlots
+    kSlotCleanup = kNumOrderable, kSlotPitch, kSlotRider, kSlotPar, kNumSlots
 };
 
 struct EngineMeters {
@@ -85,6 +87,17 @@ public:
     // For the UI: current Auto Input trim and Vocal Rider gain, in dB.
     float autoInputDb() const noexcept { return autoTrimDb_.load(std::memory_order_relaxed); }
     float riderGainDb() const noexcept { return rider_.gainDb(); }
+    float pitchDetectedHz() const noexcept { return pitch_.detectedHz(); }
+    float pitchTargetNote() const noexcept { return pitch_.targetNote(); }
+    float pitchCorrectionCents() const noexcept { return pitch_.correctionCents(); }
+
+    // MIDI-guided correction (desktop). Any thread.
+    void midiNoteOn(int note) noexcept { midi_.noteOn(note); }
+    void midiNoteOff(int note) noexcept { midi_.noteOff(note); }
+    void midiAllOff() noexcept { midi_.allOff(); }
+
+    // Sound Morph Wheel saved positions and read-outs. Any thread.
+    morph::MorphEngine& morph() noexcept { return morph_; }
 
     const ParamCache& cache() const noexcept { return cache_; }   // for tests
 
@@ -114,6 +127,9 @@ private:
     modules::DeHarsher deHarsh_;
     modules::VocalRider rider_;
     modules::InputLeveler leveler_;
+    modules::MidiGuide midi_;
+    modules::PitchCorrector pitch_{ &midi_ };
+    morph::MorphEngine morph_;
     Slot slots_[kNumSlots];
     int order_[kNumOrderable] = { 0, 1, 2, 3, 4, 5, 6 };
     std::atomic<int> custom_[kNumOrderable];
