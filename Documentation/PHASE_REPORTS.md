@@ -184,7 +184,7 @@ Pitch detection (MPM), PSOLA correction with formant preservation, key/scale, re
 ```
 Shared_DSP/include/lyricore/modules/PitchModule.h, src/modules/PitchModule.cpp   (new)
 Morph_Engine/include/lyricore/morph/MorphEngine.h, src/MorphEngine.cpp           (new)
-Tests/test_pitch_morph.cpp                                                        (new, 14 tests)
+Tests/test_pitch_morph.cpp                                                        (new, 15 tests)
 Engine.h/.cpp, Module.h (pitchEngage), Tools/render.cpp, Build_Scripts/build_and_test.sh, CMakeLists.txt, docs
 ```
 
