@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Lyricore Vocal Suite - Copyright (C) 2026 the Lyricore authors (see AUTHORS).
+cmake_minimum_required(VERSION 3.22)
+project(LyricoreVocalSuite VERSION 0.1.0 LANGUAGES CXX)
+
+# C++17 everywhere: the Akai MPC Plugin SDK compiles with -std=c++17, and the shared code
+# must build unchanged for both editions.
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+option(LYRICORE_BUILD_TESTS   "Build unit tests" ON)
+option(LYRICORE_BUILD_TOOLS   "Build developer tools (parameter export)" ON)
+option(LYRICORE_BUILD_DESKTOP "Build the JUCE desktop edition (Phase 6)" OFF)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
+endif()
+
+if(MSVC)
+    set(LYRICORE_WARNINGS /W4 /permissive-)
+else()
+    set(LYRICORE_WARNINGS -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wno-sign-conversion -Wdouble-promotion)
+endif()
+
+# ---- Shared parameters (single source of truth for both editions)
+add_library(lyricore_params STATIC Shared_Parameters/src/ParamMath.cpp)
+target_include_directories(lyricore_params PUBLIC Shared_Parameters/include)
+target_compile_options(lyricore_params PRIVATE ${LYRICORE_WARNINGS})
+
+# ---- Shared DSP
+add_library(lyricore_dsp STATIC
+    Shared_DSP/src/Oversampler.cpp
+    Shared_DSP/src/modules/EqModules.cpp
+    Shared_DSP/src/modules/DynamicsModules.cpp
+    Shared_DSP/src/modules/FxModules.cpp
+    Shared_DSP/src/engine/Engine.cpp)
+target_include_directories(lyricore_dsp PUBLIC Shared_DSP/include)
+target_link_libraries(lyricore_dsp PUBLIC lyricore_params)
+target_compile_options(lyricore_dsp PRIVATE ${LYRICORE_WARNINGS})
+
+if(LYRICORE_BUILD_TOOLS)
+    add_executable(param_export Tools/param_export.cpp)
+    target_link_libraries(param_export PRIVATE lyricore_params)
+    target_compile_options(param_export PRIVATE ${LYRICORE_WARNINGS})
+    add_executable(lyricore_render Tools/render.cpp)
+    target_link_libraries(lyricore_render PRIVATE lyricore_dsp)
+    target_compile_options(lyricore_render PRIVATE ${LYRICORE_WARNINGS})
+endif()
+
+if(LYRICORE_BUILD_TESTS)
+    enable_testing()
+    find_package(Threads REQUIRED)
+    add_executable(lyricore_tests
+        Tests/TestMain.cpp
+        Tests/test_params.cpp
+        Tests/test_dsp_utils.cpp
+        Tests/test_oversampler.cpp
+        Tests/test_modules.cpp
+        Tests/test_engine.cpp)
+    target_link_libraries(lyricore_tests PRIVATE lyricore_params lyricore_dsp Threads::Threads)
+    target_include_directories(lyricore_tests PRIVATE Tests)
+    add_test(NAME lyricore_tests COMMAND lyricore_tests)
+endif()
+
+if(LYRICORE_BUILD_DESKTOP)
+    message(FATAL_ERROR "The desktop edition is added in Phase 6 (see Documentation/ROADMAP.md).")
+endif()

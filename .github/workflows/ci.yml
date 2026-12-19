@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Builds and tests the shared code on every push and pull request:
+# Linux (GCC), macOS (Apple Clang), Windows (MSVC), plus ARM cross-compiles for the Akai MPC.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+
+  sanitizers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ASan + UBSan
+        run: |
+          cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -O1"
+          cmake --build build-asan --parallel
+          ./build-asan/lyricore_tests
+      - name: TSan (threading tests)
+        run: |
+          cmake -S . -B build-tsan -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=thread -O1"
+          cmake --build build-tsan --parallel
+          ./build-tsan/lyricore_tests parameter_state
+
+  mpc-arm-cross:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ziglang
+      - name: Cross-compile shared code for MPC (ARM64 and ARMv7)
+        run: |
+          for T in aarch64-linux-gnu arm-linux-gnueabihf; do
+            for f in Shared_Parameters/src/*.cpp $(find Shared_DSP/src -name "*.cpp"); do
+              python -m ziglang c++ -target "$T" -std=c++17 -O2 -Wall -Wextra -Werror \
+                -IShared_Parameters/include -IShared_DSP/include -c "$f" -o /tmp/out.o
+            done
+          done

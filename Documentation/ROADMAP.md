@@ -1,0 +1,39 @@
+# Lyricore Vocal Suite — Roadmap and Requirement Coverage
+
+Phases follow Section 16 of the master specification and run in order. Each phase ends with a report in `PHASE_REPORTS.md`.
+
+| Phase | Scope | Status |
+|---|---|---|
+| 1 | Research and architecture | **Complete** |
+| 2 | Core DSP: EQ, dynamic EQ, de-esser, FET, opto, saturation, body, parallel, delay, reverb, smart ducking, stereo, limiter, engine + gain staging | **Complete** |
+| 3 | Intelligent processing: automatic input level, noise reduction, hum, gate, de-reverb, de-harsher, rider | Next |
+| 4 | Pitch engine, formant, vocal characters, Sound Morph Wheel | |
+| 5 | 50 factory presets × (regular + augmented) | |
+| 6 | Desktop interface (JUCE) | |
+| 7 | MPC interface (SDK skins, Q-Links) | |
+| 8 | Tracking and Mix modes (final latency/CPU tuning) | |
+| 9 | Platform builds: Windows, macOS, MPC ARM | |
+| 10 | Testing, optimisation, release | |
+
+## Requirement coverage by spec section
+
+"Defined" = parameters, ranges and design fixed and tested at the definition level; the audio code is not built yet.
+
+| Section | Requirement | Status |
+|---|---|---|
+| 1, 2 | Two separate editions sharing core DSP | Architecture done; shared code C++17 and cross-compiles for MPC ARM |
+| 3 | 17-stage configurable chain | Defined (order, enables, Chain Order); DSP Phase 2–4 |
+| 4 | Pitch correction + 10 characters | Defined (15 params); DSP Phase 4 |
+| 5 | Rider, NR, de-reverb, de-harsher, body, smart ducking | Defined; DSP Phases 2–3 |
+| 6 | EQ, dynamic EQ, dual de-esser, FET, opto, serial/parallel | Defined; filters + Butterworth slopes built and tested; rest Phase 2 |
+| 7 | Saturation family | Defined; oversampler built and tested; shapers Phase 2 |
+| 8 | Delay, reverb (7 types), stereo | Defined; DSP Phase 2 |
+| 9 | Sound Morph Wheel | Designed (ARCHITECTURE.md §4), params defined; engine Phase 4 |
+| 10 | Tracking / Mix modes | Designed; mode-only flags defined; Phase 8 |
+| 11 | 50+ presets, regular + augmented | Format designed; Phase 5 |
+| 12 | Producer UI, advanced pages, MPC touch UI | Phases 6–7 |
+| 13 | Meters, clip detection, GR meters, gain-matched bypass | Meters **built and tested**; gain match designed (Phase 2) |
+| 14 | Modular C++, RT safety, smoothing, denormals, SR changes, oversampling, licences | Utilities **built and tested**; DEPENDENCIES.md written; project licensed AGPL-3.0-or-later |
+| 15 | MPC optimisation | Platform study done (MPC_PLATFORM.md); Phase 7 |
+| 17 | Project structure | Done |
+| 18 | Quality rules | Enforced in tests where testable (e.g. no RT allocation, MPC text limits) |

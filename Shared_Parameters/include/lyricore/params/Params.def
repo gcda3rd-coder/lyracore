@@ -1,0 +1,239 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Lyricore Vocal Suite - Copyright (C) 2026 the Lyricore authors (see AUTHORS).
+// Free software under the GNU Affero General Public License v3 or later; see LICENSE.
+// Lyricore Vocal Suite - THE single source of truth for every parameter.
+//
+// Expanded with X-macros by ParamDefs.h into: the ParamId enum, the ParamDef table,
+// and (by tools) the MPC parameter list, the JSON export and Documentation/PARAMETERS.md.
+//
+//   LYR_FLOAT (Enum, "id", "Name", Group, Scale, min, max, default, skewCentre, Unit, smoothMs, flags, "help")
+//   LYR_CHOICE(Enum, "id", "Name", Group, choiceArray, defaultIndex, flags, "help")
+//   LYR_BOOL  (Enum, "id", "Name", Group, default, flags, "help")
+//
+// Rules:
+//  * ids are saved in projects and presets: never rename or delete one after release.
+//  * Order here is the host parameter order. Append within reason; the MPC framework
+//    stores state by id, so reordering does not break old projects.
+//  * Parameter 0 must be harmless to nudge: the MPC host writes 1.0 and back to it on
+//    every prepare (host-contract.md). meter.view is display-only for that reason.
+//  * Names <= 12 chars, value text <= 8 chars (MPC screen). Enforced by tests.
+//
+// Flags: pf::A automatable, pf::M morphable, pf::X Mix-mode only, pf::D desktop only, pf::B bipolar.
+
+// ---------------------------------------------------------------- Global
+LYR_CHOICE(MeterView,      "meter.view",        "Meter View",   Global, kMeterView, 0, 0, "Which meters the main screen shows (display only; safe for the MPC parameter-0 nudge)")
+LYR_CHOICE(Mode,           "global.mode",       "Mode",         Global, kMode, 1, pf::A, "Tracking = lowest latency and CPU; Mix = full quality. Switching keeps every setting")
+LYR_CHOICE(Version,        "global.version",    "Version",      Global, kVersion, 0, pf::A, "Regular or Augmented version of the loaded preset")
+LYR_FLOAT (InputGain,      "global.inputGain",  "Input Gain",   Global, Linear, -24.f, 24.f, 0.f, 0.f, Decibel, 20.f, pf::A|pf::B, "Gain before all processing")
+LYR_FLOAT (OutputGain,     "global.outputGain", "Output Gain",  Global, Linear, -24.f, 24.f, 0.f, 0.f, Decibel, 20.f, pf::A|pf::B, "Gain after all processing, before the limiter")
+LYR_FLOAT (Amount,         "global.amount",     "Vocal Amt",    Global, Linear, 0.f, 100.f, 100.f, 0.f, Percent, 40.f, pf::A, "Overall processing depth: scales every module between neutral and its setting")
+LYR_FLOAT (Mix,            "global.mix",        "Dry/Wet",      Global, Linear, 0.f, 100.f, 100.f, 0.f, Percent, 30.f, pf::A, "Latency-aligned blend of the unprocessed and processed vocal")
+LYR_BOOL  (Bypass,         "global.bypass",     "Bypass",       Global, false, pf::A, "Bypass everything (crossfaded, latency-aligned)")
+LYR_BOOL  (GainMatch,      "global.gainMatch",  "Gain Match",   Global, true, pf::A, "Level-match bypass so A/B comparisons are not fooled by loudness")
+LYR_CHOICE(Oversample,     "global.oversample", "Oversample",   Global, kOversample, 0, pf::A, "Oversampling for nonlinear stages. Auto = off in Tracking, 2x in Mix")
+LYR_CHOICE(ChainOrder,     "global.chainOrder", "Chain Order",  Global, kChainOrder, 0, pf::A, "Module order. Custom = free order saved with the state (desktop editor)")
+
+// ---------------------------------------------------------------- Input cleanup / noise reduction
+LYR_BOOL  (NrEnable,       "nr.enable",         "Cleanup",      Cleanup, false, pf::A, "Noise reduction, hum removal and gate")
+LYR_FLOAT (NrAmount,       "nr.amount",         "Noise Red",    Cleanup, Linear, 0.f, 100.f, 40.f, 0.f, Percent, 50.f, pf::A, "Broadband noise reduction depth")
+LYR_FLOAT (NrSensitivity,  "nr.sensitivity",    "NR Sense",     Cleanup, Linear, 0.f, 100.f, 50.f, 0.f, Percent, 50.f, pf::A, "How much of the signal is treated as noise")
+LYR_CHOICE(NrHum,          "nr.hum",            "Hum Freq",     Cleanup, kHum, 0, pf::A, "Mains hum fundamental to remove (with harmonics)")
+LYR_FLOAT (NrHumAmount,    "nr.humAmount",      "Hum Remove",   Cleanup, Linear, 0.f, 100.f, 60.f, 0.f, Percent, 50.f, pf::A, "Depth of the hum notches")
+LYR_FLOAT (NrRoom,         "nr.room",           "Room Noise",   Cleanup, Linear, 0.f, 100.f, 0.f, 0.f, Percent, 50.f, pf::A|pf::X, "Reduction of steady room tone and air-conditioner noise")
+LYR_FLOAT (NrArtifact,     "nr.artifact",       "NR Smooth",    Cleanup, Linear, 0.f, 100.f, 50.f, 0.f, Percent, 50.f, pf::A, "Artifact control: higher = smoother, fewer watery artifacts")
+LYR_FLOAT (NrGateThresh,   "nr.gateThresh",     "Gate Thresh",  Cleanup, Linear, -80.f, -20.f, -60.f, 0.f, Decibel, 20.f, pf::A, "Downward expander threshold")
+LYR_FLOAT (NrGateRange,    "nr.gateRange",      "Gate Range",   Cleanup, Linear, 0.f, 40.f, 12.f, 0.f, Decibel, 20.f, pf::A, "Maximum gate attenuation (0 = gate off)")
+
+// ---------------------------------------------------------------- De-reverb
+LYR_BOOL  (DrvEnable,      "drv.enable",        "De-Reverb",    DeReverb, false, pf::A|pf::X, "Reduce room reflections")
+LYR_FLOAT (DrvAmount,      "drv.amount",        "DeVerb Amt",   DeReverb, Linear, 0.f, 100.f, 30.f, 0.f, Percent, 50.f, pf::A|pf::X, "Reverb tail reduction depth")
+LYR_FLOAT (DrvRelease,     "drv.release",       "DeVerb Tail",  DeReverb, Log, 20.f, 500.f, 120.f, 0.f, Milliseconds, 50.f, pf::A|pf::X, "Expected room decay: longer treats more of the tail as room")
+LYR_FLOAT (DrvSensitivity, "drv.sensitivity",   "DeVerb Sens",  DeReverb, Linear, 0.f, 100.f, 50.f, 0.f, Percent, 50.f, pf::A|pf::X, "How readily decaying energy is classed as reverb")
+
+// ---------------------------------------------------------------- Pitch correction
+LYR_BOOL  (PitchEnable,    "pitch.enable",      "Pitch Corr",   Pitch, false, pf::A, "Pitch correction on/off")
+LYR_CHOICE(PitchKey,       "pitch.key",         "Key",          Pitch, kKey, 0, pf::A, "Root note of the key that notes are corrected to")
+LYR_CHOICE(PitchScale,     "pitch.scale",       "Scale",        Pitch, kScale, 0, pf::A, "Scale (Chromatic = every semitone)")
+LYR_FLOAT (PitchSpeed,     "pitch.speed",       "Retune Spd",   Pitch, Skew, 0.f, 400.f, 40.f, 50.f, Milliseconds, 20.f, pf::A|pf::M, "Retune time: 0 = instant hard tune, higher = more natural")
+LYR_FLOAT (PitchHumanize,  "pitch.humanize",    "Humanize",     Pitch, Linear, 0.f, 100.f, 30.f, 0.f, Percent, 30.f, pf::A|pf::M, "Lets sustained notes keep natural drift and vibrato")
+LYR_FLOAT (PitchTransition,"pitch.transition",  "Transition",   Pitch, Skew, 0.f, 500.f, 60.f, 80.f, Milliseconds, 20.f, pf::A|pf::M, "Glide time between target notes")
+LYR_FLOAT (PitchStrength,  "pitch.strength",    "Strength",     Pitch, Linear, 0.f, 100.f, 100.f, 0.f, Percent, 30.f, pf::A|pf::M, "How far toward the target pitch the voice is pulled")
+LYR_BOOL  (PitchFormantKeep,"pitch.formantKeep","Formant Keep", Pitch, true, pf::A, "Preserve formants when correcting (avoids chipmunk/muffled tone)")
+LYR_FLOAT (PitchRangeLow,  "pitch.rangeLow",    "Range Low",    Pitch, Log, 50.f, 500.f, 70.f, 0.f, Hertz, 0.f, pf::A, "Lowest pitch the detector tracks")
+LYR_FLOAT (PitchRangeHigh, "pitch.rangeHigh",   "Range High",   Pitch, Log, 200.f, 1600.f, 1000.f, 0.f, Hertz, 0.f, pf::A, "Highest pitch the detector tracks")
+LYR_CHOICE(PitchMode,      "pitch.mode",        "Tune Mode",    Pitch, kPitchMode, 0, pf::A, "Natural or robotic (stepped, vibrato-flattening) correction")
+LYR_CHOICE(PitchCharacter, "pitch.character",   "Character",    Pitch, kCharacter, 0, pf::A, "Vocal-character setting: sets speed, humanize, transition and formant together")
+LYR_BOOL  (PitchMidi,      "pitch.midi",        "MIDI Guide",   Pitch, false, pf::A|pf::D, "Correct to notes from MIDI input (desktop only: MPC effects receive no MIDI)")
+LYR_FLOAT (PitchTranspose, "pitch.transpose",   "Transpose",    Pitch, Integer, -12.f, 12.f, 0.f, 0.f, Semitones, 0.f, pf::A|pf::B, "Shift the corrected pitch by semitones")
+LYR_FLOAT (PitchDetune,    "pitch.detune",      "Fine Tune",    Pitch, Linear, -50.f, 50.f, 0.f, 0.f, Cents, 20.f, pf::A|pf::B, "Offset the tuning reference in cents")
+
+// ---------------------------------------------------------------- Formant
+LYR_BOOL  (FmtEnable,      "fmt.enable",        "Formant",      Formant, false, pf::A, "Formant shifting on/off")
+LYR_FLOAT (FmtShift,       "fmt.shift",         "Fmt Shift",    Formant, Linear, -12.f, 12.f, 0.f, 0.f, Semitones, 30.f, pf::A|pf::M|pf::B, "Move formants down (deeper, bigger) or up (smaller, brighter) without changing pitch")
+
+// ---------------------------------------------------------------- Subtractive EQ
+LYR_BOOL  (EqEnable,       "eq.enable",         "EQ",           EQ, true, pf::A, "Subtractive EQ section on/off (filters and four bands)")
+LYR_FLOAT (EqHpfFreq,      "eq.hpfFreq",        "Low Cut",      EQ, Log, 20.f, 500.f, 80.f, 0.f, Hertz, 30.f, pf::A|pf::M, "High-pass filter frequency")
+LYR_CHOICE(EqHpfSlope,     "eq.hpfSlope",       "LowCut Slope", EQ, kSlope, 1, pf::A, "High-pass slope")
+LYR_FLOAT (EqLpfFreq,      "eq.lpfFreq",        "High Cut",     EQ, Log, 3000.f, 20000.f, 20000.f, 0.f, Hertz, 30.f, pf::A|pf::M, "Low-pass filter frequency (20 kHz = off)")
+LYR_CHOICE(EqLpfSlope,     "eq.lpfSlope",       "HiCut Slope",  EQ, kSlope, 0, pf::A, "Low-pass slope")
+LYR_CHOICE(EqB1Type,       "eq.b1Type",         "B1 Type",      EQ, kBandType, 1, pf::A, "Band 1 shape")
+LYR_FLOAT (EqB1Freq,       "eq.b1Freq",         "B1 Freq",      EQ, Log, 20.f, 20000.f, 120.f, 0.f, Hertz, 30.f, pf::A|pf::M, "Band 1 frequency")
+LYR_FLOAT (EqB1Gain,       "eq.b1Gain",         "B1 Gain",      EQ, Linear, -18.f, 18.f, 0.f, 0.f, Decibel, 30.f, pf::A|pf::M|pf::B, "Band 1 gain")
+LYR_FLOAT (EqB1Q,          "eq.b1Q",            "B1 Q",         EQ, Log, 0.1f, 18.f, 0.7f, 0.f, None, 30.f, pf::A, "Band 1 bandwidth")
+LYR_CHOICE(EqB2Type,       "eq.b2Type",         "B2 Type",      EQ, kBandType, 0, pf::A, "Band 2 shape")
+LYR_FLOAT (EqB2Freq,       "eq.b2Freq",         "B2 Freq",      EQ, Log, 20.f, 20000.f, 350.f, 0.f, Hertz, 30.f, pf::A|pf::M, "Band 2 frequency")
+LYR_FLOAT (EqB2Gain,       "eq.b2Gain",         "B2 Gain",      EQ, Linear, -18.f, 18.f, 0.f, 0.f, Decibel, 30.f, pf::A|pf::M|pf::B, "Band 2 gain")
+LYR_FLOAT (EqB2Q,          "eq.b2Q",            "B2 Q",         EQ, Log, 0.1f, 18.f, 1.0f, 0.f, None, 30.f, pf::A, "Band 2 bandwidth")
+LYR_CHOICE(EqB3Type,       "eq.b3Type",         "B3 Type",      EQ, kBandType, 0, pf::A, "Band 3 shape")
+LYR_FLOAT (EqB3Freq,       "eq.b3Freq",         "B3 Freq",      EQ, Log, 20.f, 20000.f, 2500.f, 0.f, Hertz, 30.f, pf::A|pf::M, "Band 3 frequency")
+LYR_FLOAT (EqB3Gain,       "eq.b3Gain",         "B3 Gain",      EQ, Linear, -18.f, 18.f, 0.f, 0.f, Decibel, 30.f, pf::A|pf::M|pf::B, "Band 3 gain")
+LYR_FLOAT (EqB3Q,          "eq.b3Q",            "B3 Q",         EQ, Log, 0.1f, 18.f, 1.0f, 0.f, None, 30.f, pf::A, "Band 3 bandwidth")
+LYR_CHOICE(EqB4Type,       "eq.b4Type",         "B4 Type",      EQ, kBandType, 2, pf::A, "Band 4 shape")
+LYR_FLOAT (EqB4Freq,       "eq.b4Freq",         "B4 Freq",      EQ, Log, 20.f, 20000.f, 10000.f, 0.f, Hertz, 30.f, pf::A|pf::M, "Band 4 frequency")
+LYR_FLOAT (EqB4Gain,       "eq.b4Gain",         "B4 Gain",      EQ, Linear, -18.f, 18.f, 0.f, 0.f, Decibel, 30.f, pf::A|pf::M|pf::B, "Band 4 gain")
+LYR_FLOAT (EqB4Q,          "eq.b4Q",            "B4 Q",         EQ, Log, 0.1f, 18.f, 0.7f, 0.f, None, 30.f, pf::A, "Band 4 bandwidth")
+
+// ---------------------------------------------------------------- Dynamic EQ
+LYR_BOOL  (DeqEnable,      "deq.enable",        "Dynamic EQ",   DynEQ, false, pf::A, "Dynamic EQ on/off")
+LYR_FLOAT (DeqB1Freq,      "deq.b1Freq",        "DEQ1 Freq",    DynEQ, Log, 40.f, 16000.f, 300.f, 0.f, Hertz, 30.f, pf::A, "Dynamic band 1 frequency (default: low-mid mud)")
+LYR_FLOAT (DeqB1Q,         "deq.b1Q",           "DEQ1 Q",       DynEQ, Log, 0.3f, 12.f, 1.2f, 0.f, None, 30.f, pf::A, "Dynamic band 1 bandwidth")
+LYR_FLOAT (DeqB1Thresh,    "deq.b1Thresh",      "DEQ1 Thresh",  DynEQ, Linear, -60.f, 0.f, -30.f, 0.f, Decibel, 20.f, pf::A, "Band level where band 1 starts acting")
+LYR_FLOAT (DeqB1Range,     "deq.b1Range",       "DEQ1 Range",   DynEQ, Linear, -18.f, 12.f, -6.f, 0.f, Decibel, 20.f, pf::A|pf::M|pf::B, "Maximum cut (negative) or boost (positive) for band 1")
+LYR_FLOAT (DeqB2Freq,      "deq.b2Freq",        "DEQ2 Freq",    DynEQ, Log, 40.f, 16000.f, 3200.f, 0.f, Hertz, 30.f, pf::A, "Dynamic band 2 frequency (default: upper-mid bite)")
+LYR_FLOAT (DeqB2Q,         "deq.b2Q",           "DEQ2 Q",       DynEQ, Log, 0.3f, 12.f, 2.0f, 0.f, None, 30.f, pf::A, "Dynamic band 2 bandwidth")
+LYR_FLOAT (DeqB2Thresh,    "deq.b2Thresh",      "DEQ2 Thresh",  DynEQ, Linear, -60.f, 0.f, -30.f, 0.f, Decibel, 20.f, pf::A, "Band level where band 2 starts acting")
+LYR_FLOAT (DeqB2Range,     "deq.b2Range",       "DEQ2 Range",   DynEQ, Linear, -18.f, 12.f, -4.f, 0.f, Decibel, 20.f, pf::A|pf::M|pf::B, "Maximum cut (negative) or boost (positive) for band 2")
+LYR_FLOAT (DeqAttack,      "deq.attack",        "DEQ Attack",   DynEQ, Log, 0.5f, 100.f, 5.f, 0.f, Milliseconds, 0.f, pf::A, "Dynamic EQ attack")
+LYR_FLOAT (DeqRelease,     "deq.release",       "DEQ Release",  DynEQ, Log, 10.f, 1000.f, 120.f, 0.f, Milliseconds, 0.f, pf::A, "Dynamic EQ release")
+
+// ---------------------------------------------------------------- Dual-band de-esser
+LYR_BOOL  (DssEnable,      "dss.enable",        "De-Esser",     DeEsser, true, pf::A, "De-esser on/off")
+LYR_FLOAT (DssLowFreq,     "dss.lowFreq",       "Lo Ess Freq",  DeEsser, Log, 2000.f, 7000.f, 4500.f, 0.f, Hertz, 30.f, pf::A, "Centre of the lower sibilance band (sh, ch)")
+LYR_FLOAT (DssLowThresh,   "dss.lowThresh",     "Lo Ess Thr",   DeEsser, Linear, -60.f, 0.f, -28.f, 0.f, Decibel, 20.f, pf::A, "Lower band threshold")
+LYR_FLOAT (DssLowRange,    "dss.lowRange",      "Lo Ess Red",   DeEsser, Linear, 0.f, 24.f, 6.f, 0.f, Decibel, 20.f, pf::A|pf::M, "Lower band maximum reduction")
+LYR_FLOAT (DssHighFreq,    "dss.highFreq",      "Hi Ess Freq",  DeEsser, Log, 5000.f, 14000.f, 8000.f, 0.f, Hertz, 30.f, pf::A, "Centre of the upper sibilance band (s, t)")
+LYR_FLOAT (DssHighThresh,  "dss.highThresh",    "Hi Ess Thr",   DeEsser, Linear, -60.f, 0.f, -30.f, 0.f, Decibel, 20.f, pf::A, "Upper band threshold")
+LYR_FLOAT (DssHighRange,   "dss.highRange",     "Hi Ess Red",   DeEsser, Linear, 0.f, 24.f, 8.f, 0.f, Decibel, 20.f, pf::A|pf::M, "Upper band maximum reduction")
+LYR_FLOAT (DssAttack,      "dss.attack",        "Ess Attack",   DeEsser, Log, 0.1f, 20.f, 1.f, 0.f, Milliseconds, 0.f, pf::A, "De-esser attack")
+LYR_FLOAT (DssRelease,     "dss.release",       "Ess Release",  DeEsser, Log, 10.f, 300.f, 60.f, 0.f, Milliseconds, 0.f, pf::A, "De-esser release")
+LYR_CHOICE(DssListen,      "dss.listen",        "Ess Listen",   DeEsser, kListen, 0, pf::A, "Solo the band a detector listens to, to find the sibilance frequency by ear")
+
+// ---------------------------------------------------------------- De-harsher
+LYR_BOOL  (DhEnable,       "dh.enable",         "De-Harsh",     DeHarsh, false, pf::A, "Adaptive upper-mid harshness reduction")
+LYR_FLOAT (DhAmount,       "dh.amount",         "Harsh Amt",    DeHarsh, Linear, 0.f, 100.f, 30.f, 0.f, Percent, 30.f, pf::A|pf::M, "Reduction depth")
+LYR_FLOAT (DhFocus,        "dh.focus",          "Harsh Focus",  DeHarsh, Log, 1500.f, 8000.f, 3200.f, 0.f, Hertz, 30.f, pf::A, "Centre of the region watched for harshness")
+LYR_FLOAT (DhSensitivity,  "dh.sensitivity",    "Harsh Sens",   DeHarsh, Linear, 0.f, 100.f, 50.f, 0.f, Percent, 30.f, pf::A, "How far a resonance must stand out before it is reduced")
+LYR_FLOAT (DhSpeed,        "dh.speed",          "Harsh Speed",  DeHarsh, Linear, 0.f, 100.f, 50.f, 0.f, Percent, 30.f, pf::A, "Reaction speed (higher = faster, more surgical)")
+
+// ---------------------------------------------------------------- FET compressor
+LYR_BOOL  (FetEnable,      "fet.enable",        "FET Comp",     FET, true, pf::A, "FET-style compressor on/off")
+LYR_FLOAT (FetAmount,      "fet.amount",        "FET Amount",   FET, Linear, 0.f, 100.f, 35.f, 0.f, Percent, 30.f, pf::A|pf::M, "Compression amount (drive into the fixed threshold, auto-compensated)")
+LYR_FLOAT (FetInput,       "fet.input",         "FET Input",    FET, Linear, -12.f, 24.f, 0.f, 0.f, Decibel, 20.f, pf::A|pf::B, "Input gain: more colour and grab")
+LYR_FLOAT (FetOutput,      "fet.output",        "FET Output",   FET, Linear, -24.f, 24.f, 0.f, 0.f, Decibel, 20.f, pf::A|pf::B, "Output gain")
+LYR_CHOICE(FetRatio,       "fet.ratio",         "FET Ratio",    FET, kFetRatio, 0, pf::A, "Ratio. All = all-buttons-in style aggressive mode")
+LYR_FLOAT (FetAttack,      "fet.attack",        "FET Attack",   FET, Log, 0.02f, 0.8f, 0.2f, 0.f, Milliseconds, 0.f, pf::A, "Attack (20 us to 800 us)")
+LYR_FLOAT (FetRelease,     "fet.release",       "FET Release",  FET, Log, 50.f, 1100.f, 250.f, 0.f, Milliseconds, 0.f, pf::A, "Release time: how fast the FET recovers after a peak")
+LYR_FLOAT (FetMix,         "fet.mix",           "FET Mix",      FET, Linear, 0.f, 100.f, 100.f, 0.f, Percent, 30.f, pf::A|pf::M, "Parallel blend of the FET stage")
+
+// ---------------------------------------------------------------- Optical compressor
+LYR_BOOL  (OptoEnable,     "opto.enable",       "Opto Comp",    Opto, true, pf::A, "Optical-style leveller on/off")
+LYR_FLOAT (OptoAmount,     "opto.amount",       "Opto Amount",  Opto, Linear, 0.f, 100.f, 35.f, 0.f, Percent, 30.f, pf::A|pf::M, "Peak reduction")
+LYR_FLOAT (OptoGain,       "opto.gain",         "Opto Gain",    Opto, Linear, -12.f, 24.f, 0.f, 0.f, Decibel, 20.f, pf::A|pf::B, "Makeup gain")
+LYR_CHOICE(OptoMode,       "opto.mode",         "Opto Mode",    Opto, kOptoMode, 0, pf::A, "Compress or limit")
+LYR_FLOAT (OptoMix,        "opto.mix",          "Opto Mix",     Opto, Linear, 0.f, 100.f, 100.f, 0.f, Percent, 30.f, pf::A|pf::M, "Parallel blend of the opto stage")
+LYR_CHOICE(CompRouting,    "comp.routing",      "Comp Route",   Compression, kCompRouting, 0, pf::A, "Serial = FET then Opto; Parallel = side by side, summed")
+
+// ---------------------------------------------------------------- Saturation
+LYR_BOOL  (SatEnable,      "sat.enable",        "Saturation",   Saturation, true, pf::A, "Saturation on/off")
+LYR_CHOICE(SatType,        "sat.type",          "Sat Type",     Saturation, kSatType, 0, pf::A, "Saturation character")
+LYR_FLOAT (SatDrive,       "sat.drive",         "Drive",        Saturation, Linear, 0.f, 24.f, 3.f, 0.f, Decibel, 30.f, pf::A|pf::M, "Drive into the saturator")
+LYR_FLOAT (SatTone,        "sat.tone",          "Sat Tone",     Saturation, Linear, -100.f, 100.f, 0.f, 0.f, Percent, 30.f, pf::A|pf::M|pf::B, "Darker or brighter saturation")
+LYR_FLOAT (SatHarmonics,   "sat.harmonics",     "Harmonics",    Saturation, Linear, 0.f, 100.f, 20.f, 0.f, Percent, 30.f, pf::A|pf::M, "Upper harmonic enhancement")
+LYR_FLOAT (SatMix,         "sat.mix",           "Sat Mix",      Saturation, Linear, 0.f, 100.f, 100.f, 0.f, Percent, 30.f, pf::A|pf::M, "Saturation blend")
+LYR_BOOL  (SatAutoGain,    "sat.autoGain",      "Sat AutoGn",   Saturation, true, pf::A, "Output compensation for drive")
+
+// ---------------------------------------------------------------- Vocal body shaper
+LYR_BOOL  (BodyEnable,     "body.enable",       "Body Shaper",  Body, true, pf::A, "Vocal tone and body shaping on/off")
+LYR_FLOAT (BodyThickness,  "body.thickness",    "Thickness",    Body, Linear, 0.f, 100.f, 0.f, 0.f, Percent, 30.f, pf::A|pf::M, "Low-mid weight")
+LYR_FLOAT (BodyChest,      "body.chest",        "Chest",        Body, Linear, 0.f, 100.f, 0.f, 0.f, Percent, 30.f, pf::A|pf::M, "Chest resonance")
+LYR_FLOAT (BodyWarmth,     "body.warmth",       "Warmth",       Body, Linear, 0.f, 100.f, 0.f, 0.f, Percent, 30.f, pf::A|pf::M, "Gentle low-mid lift with softened highs")
+LYR_FLOAT (BodyPresence,   "body.presence",     "Presence",     Body, Linear, 0.f, 100.f, 0.f, 0.f, Percent, 30.f, pf::A|pf::M, "Forward upper-mid focus")
+LYR_FLOAT (BodyAir,        "body.air",          "Air",          Body, Linear, 0.f, 100.f, 0.f, 0.f, Percent, 30.f, pf::A|pf::M, "High shelf air")
+LYR_FLOAT (BodyClarity,    "body.clarity",      "Clarity",      Body, Linear, 0.f, 100.f, 0.f, 0.f, Percent, 30.f, pf::A|pf::M, "Cuts boxiness and lifts articulation")
+LYR_FLOAT (BodyBrightness, "body.brightness",   "Brightness",   Body, Linear, 0.f, 100.f, 0.f, 0.f, Percent, 30.f, pf::A|pf::M, "Broad top-end tilt")
+LYR_FLOAT (BodyDensity,    "body.density",      "Density",      Body, Linear, 0.f, 100.f, 0.f, 0.f, Percent, 30.f, pf::A|pf::M, "Upward compression for a denser, fuller sound")
+
+// ---------------------------------------------------------------- Vocal rider
+LYR_BOOL  (RiderEnable,    "rider.enable",      "Vocal Rider",  Rider, false, pf::A, "Automatic level riding")
+LYR_CHOICE(RiderMode,      "rider.mode",        "Rider Mode",   Rider, kRiderMode, 0, pf::A, "Auto rides; Hold freezes the current gain; Manual uses Rider Gain")
+LYR_FLOAT (RiderTarget,    "rider.target",      "Rider Tgt",    Rider, Linear, -30.f, -6.f, -18.f, 0.f, Decibel, 20.f, pf::A, "Target vocal level")
+LYR_FLOAT (RiderSensitivity,"rider.sensitivity","Rider Sense",  Rider, Linear, 0.f, 100.f, 50.f, 0.f, Percent, 30.f, pf::A, "Ignores signal below this activity level (breaths, bleed)")
+LYR_FLOAT (RiderSpeed,     "rider.speed",       "Rider Speed",  Rider, Linear, 0.f, 100.f, 50.f, 0.f, Percent, 30.f, pf::A, "Riding speed")
+LYR_FLOAT (RiderRange,     "rider.range",       "Rider Range",  Rider, Linear, 0.f, 12.f, 6.f, 0.f, Decibel, 20.f, pf::A, "Maximum boost or cut")
+LYR_FLOAT (RiderManual,    "rider.manual",      "Rider Gain",   Rider, Linear, -12.f, 12.f, 0.f, 0.f, Decibel, 20.f, pf::A|pf::B, "Manual override gain (Manual mode)")
+
+// ---------------------------------------------------------------- Parallel processing
+LYR_BOOL  (ParEnable,      "par.enable",        "Parallel",     Parallel, false, pf::A, "Parallel crush bus on/off")
+LYR_FLOAT (ParBlend,       "par.blend",         "Par Blend",    Parallel, Linear, 0.f, 100.f, 25.f, 0.f, Percent, 30.f, pf::A|pf::M, "Level of the parallel bus")
+LYR_FLOAT (ParCrush,       "par.crush",         "Par Crush",    Parallel, Linear, 0.f, 100.f, 60.f, 0.f, Percent, 30.f, pf::A|pf::M, "Compression depth on the parallel bus")
+LYR_CHOICE(ParTone,        "par.tone",          "Par Tone",     Parallel, kParTone, 1, pf::A, "Tone of the parallel bus")
+LYR_FLOAT (ParDrive,       "par.drive",         "Par Drive",    Parallel, Linear, 0.f, 24.f, 6.f, 0.f, Decibel, 30.f, pf::A|pf::M, "Saturation on the parallel bus")
+
+// ---------------------------------------------------------------- Delay
+LYR_BOOL  (DlyEnable,      "dly.enable",        "Delay",        Delay, false, pf::A, "Delay on/off")
+LYR_CHOICE(DlyMode,        "dly.mode",          "Delay Mode",   Delay, kDelayMode, 1, pf::A, "Slap, stereo or ping-pong")
+LYR_BOOL  (DlySync,        "dly.sync",          "Delay Sync",   Delay, true, pf::A, "Sync to host tempo")
+LYR_FLOAT (DlyTime,        "dly.time",          "Delay Time",   Delay, Log, 1.f, 2000.f, 120.f, 0.f, Milliseconds, 80.f, pf::A, "Delay time when not synced")
+LYR_CHOICE(DlyDivision,    "dly.division",      "Delay Div",    Delay, kDivision, 8, pf::A, "Note value when synced")
+LYR_FLOAT (DlyFeedback,    "dly.feedback",      "Feedback",     Delay, Linear, 0.f, 95.f, 25.f, 0.f, Percent, 30.f, pf::A|pf::M, "Amount of each repeat fed back into the delay")
+LYR_FLOAT (DlyHpf,         "dly.hpf",           "Delay LoCut",  Delay, Log, 20.f, 2000.f, 300.f, 0.f, Hertz, 30.f, pf::A, "High-pass in the delay path")
+LYR_FLOAT (DlyLpf,         "dly.lpf",           "Delay HiCut",  Delay, Log, 1000.f, 20000.f, 6000.f, 0.f, Hertz, 30.f, pf::A|pf::M, "Low-pass in the delay path")
+LYR_FLOAT (DlyMix,         "dly.mix",           "Delay Mix",    Delay, Linear, 0.f, 100.f, 15.f, 0.f, Percent, 30.f, pf::A|pf::M, "Delay level")
+LYR_FLOAT (DlyDuck,        "dly.duck",          "Delay Duck",   Delay, Linear, 0.f, 100.f, 40.f, 0.f, Percent, 30.f, pf::A|pf::M, "How far the delay is lowered while the vocal is active")
+LYR_FLOAT (DlyWidth,       "dly.width",         "Delay Width",  Delay, Linear, 0.f, 100.f, 100.f, 0.f, Percent, 30.f, pf::A|pf::M, "Stereo width of the repeats")
+LYR_FLOAT (DlyWow,         "dly.wow",           "Delay Wow",    Delay, Linear, 0.f, 100.f, 0.f, 0.f, Percent, 30.f, pf::A|pf::M, "Tape-style time modulation")
+
+// ---------------------------------------------------------------- Reverb
+LYR_BOOL  (RevEnable,      "rev.enable",        "Reverb",       Reverb, false, pf::A, "Reverb on/off")
+LYR_CHOICE(RevType,        "rev.type",          "Reverb Type",  Reverb, kReverbType, 1, pf::A, "Reverb algorithm")
+LYR_FLOAT (RevDecay,       "rev.decay",         "Decay",        Reverb, Log, 0.2f, 12.f, 1.6f, 0.f, Seconds, 80.f, pf::A|pf::M, "Reverb decay time (RT60)")
+LYR_FLOAT (RevPredelay,    "rev.predelay",      "Pre-Delay",    Reverb, Skew, 0.f, 250.f, 30.f, 40.f, Milliseconds, 80.f, pf::A|pf::M, "Gap before the reverb starts, keeps the vocal upfront")
+LYR_FLOAT (RevDamping,     "rev.damping",       "Damping",      Reverb, Linear, 0.f, 100.f, 50.f, 0.f, Percent, 30.f, pf::A|pf::M, "High-frequency damping in the tail")
+LYR_FLOAT (RevLowCut,      "rev.lowCut",        "Rev LoCut",    Reverb, Log, 20.f, 1000.f, 200.f, 0.f, Hertz, 30.f, pf::A, "High-pass on the reverb")
+LYR_FLOAT (RevHighCut,     "rev.highCut",       "Rev HiCut",    Reverb, Log, 1000.f, 20000.f, 9000.f, 0.f, Hertz, 30.f, pf::A|pf::M, "Low-pass on the reverb")
+LYR_FLOAT (RevMix,         "rev.mix",           "Reverb Mix",   Reverb, Linear, 0.f, 100.f, 12.f, 0.f, Percent, 30.f, pf::A|pf::M, "Reverb level")
+LYR_FLOAT (RevDuck,        "rev.duck",          "Reverb Duck",  Reverb, Linear, 0.f, 100.f, 40.f, 0.f, Percent, 30.f, pf::A|pf::M, "How far the reverb is lowered while the vocal is active")
+LYR_FLOAT (RevWidth,       "rev.width",         "Rev Width",    Reverb, Linear, 0.f, 100.f, 100.f, 0.f, Percent, 30.f, pf::A|pf::M, "Stereo width of the reverb")
+LYR_FLOAT (RevShimmer,     "rev.shimmer",       "Shimmer",      Reverb, Linear, 0.f, 100.f, 0.f, 0.f, Percent, 30.f, pf::A|pf::M|pf::X, "Octave-up feedback in the tail (any reverb type; Shimmer type starts high)")
+
+// ---------------------------------------------------------------- Smart FX ducking (detector shared by delay and reverb)
+LYR_BOOL  (DuckEnable,     "duck.enable",       "Smart Duck",   Ducking, true, pf::A, "Lower delay and reverb while the vocal is active")
+LYR_FLOAT (DuckAmount,     "duck.amount",       "Duck Amount",  Ducking, Linear, 0.f, 100.f, 100.f, 0.f, Percent, 30.f, pf::A|pf::M, "Master scale for the delay and reverb duck depths")
+LYR_FLOAT (DuckThreshold,  "duck.threshold",    "Duck Thresh",  Ducking, Linear, -60.f, 0.f, -30.f, 0.f, Decibel, 20.f, pf::A, "Vocal level that counts as active")
+LYR_FLOAT (DuckSensitivity,"duck.sensitivity",  "Duck Sense",   Ducking, Linear, 0.f, 100.f, 50.f, 0.f, Percent, 30.f, pf::A, "Detector speed and knee: higher reacts to quieter, shorter phrases")
+LYR_FLOAT (DuckRelease,    "duck.release",      "Duck Rel",     Ducking, Log, 50.f, 2000.f, 400.f, 0.f, Milliseconds, 0.f, pf::A, "How quickly effects swell back between phrases")
+LYR_CHOICE(DuckOverride,   "duck.override",     "Duck Mode",    Ducking, kDuckOverride, 0, pf::A, "Manual override: always ducked or always open")
+
+// ---------------------------------------------------------------- Stereo
+LYR_BOOL  (StEnable,       "st.enable",         "Stereo",       Stereo, true, pf::A, "Stereo enhancement on/off")
+LYR_FLOAT (StWidth,        "st.width",          "Width",        Stereo, Linear, 0.f, 200.f, 100.f, 0.f, Percent, 30.f, pf::A|pf::M, "Side-signal width (100% = unchanged)")
+LYR_FLOAT (StSpread,       "st.spread",         "Spread",       Stereo, Linear, 0.f, 100.f, 0.f, 0.f, Percent, 30.f, pf::A|pf::M, "Mono-compatible decorrelated spread")
+LYR_FLOAT (StMonoBass,     "st.monoBass",       "Mono Below",   Stereo, Log, 20.f, 500.f, 120.f, 0.f, Hertz, 30.f, pf::A, "Everything below this stays mono")
+LYR_FLOAT (StCenter,       "st.center",         "Centre Lock",  Stereo, Linear, 0.f, 100.f, 100.f, 0.f, Percent, 30.f, pf::A|pf::M, "Protects the lead vocal in the centre from widening")
+LYR_FLOAT (StMidGain,      "st.midGain",        "Mid Gain",     Stereo, Linear, -12.f, 12.f, 0.f, 0.f, Decibel, 20.f, pf::A|pf::B, "Level of the centre (mid) signal")
+LYR_FLOAT (StSideGain,     "st.sideGain",       "Side Gain",    Stereo, Linear, -12.f, 12.f, 0.f, 0.f, Decibel, 20.f, pf::A|pf::B, "Level of the stereo (side) signal")
+LYR_BOOL  (StMonoCheck,    "st.monoCheck",      "Mono Check",   Stereo, false, pf::A, "Monitor the output in mono")
+
+// ---------------------------------------------------------------- Output
+LYR_BOOL  (OutLimiter,     "out.limiter",       "Limiter",      Output, true, pf::A, "Output limiter on/off")
+LYR_FLOAT (OutCeiling,     "out.ceiling",       "Ceiling",      Output, Linear, -12.f, 0.f, -1.f, 0.f, Decibel, 20.f, pf::A, "Limiter ceiling")
+LYR_FLOAT (OutRelease,     "out.release",       "Lim Release",  Output, Log, 10.f, 500.f, 80.f, 0.f, Milliseconds, 0.f, pf::A, "Limiter release")
+
+// ---------------------------------------------------------------- Sound Morph Wheel
+LYR_BOOL  (MorphEnable,    "morph.enable",      "Morph",        Morph, false, pf::A, "Sound Morph Wheel on/off")
+LYR_FLOAT (MorphAngle,     "morph.angle",       "Morph Angle",  Morph, Linear, 0.f, 360.f, 0.f, 0.f, Degrees, 0.f, pf::A, "Position around the wheel (which characters are blended)")
+LYR_FLOAT (MorphDepth,     "morph.depth",       "Morph Depth",  Morph, Linear, 0.f, 100.f, 0.f, 0.f, Percent, 0.f, pf::A, "Distance from the centre (how far toward the characters)")
+LYR_FLOAT (MorphIntensity, "morph.intensity",   "Morph Int",    Morph, Linear, 0.f, 200.f, 100.f, 0.f, Percent, 0.f, pf::A, "Scales every morph offset")
+LYR_FLOAT (MorphGlide,     "morph.glide",       "Morph Glide",  Morph, Skew, 0.f, 2000.f, 150.f, 200.f, Milliseconds, 0.f, pf::A, "Glide time when the wheel jumps")
+LYR_CHOICE(MorphSlot,      "morph.slot",        "Morph Slot",   Morph, kMorphSlot, 0, pf::A, "Recall a saved wheel position (Live = use Angle/Depth)")
