@@ -33,11 +33,13 @@ add_library(lyricore_dsp STATIC
     Shared_DSP/src/Oversampler.cpp
     Shared_DSP/src/Fft.cpp
     Shared_DSP/src/modules/IntelligentModules.cpp
+    Shared_DSP/src/modules/PitchModule.cpp
+    Morph_Engine/src/MorphEngine.cpp
     Shared_DSP/src/modules/EqModules.cpp
     Shared_DSP/src/modules/DynamicsModules.cpp
     Shared_DSP/src/modules/FxModules.cpp
     Shared_DSP/src/engine/Engine.cpp)
-target_include_directories(lyricore_dsp PUBLIC Shared_DSP/include)
+target_include_directories(lyricore_dsp PUBLIC Shared_DSP/include Morph_Engine/include)
 target_link_libraries(lyricore_dsp PUBLIC lyricore_params)
 target_compile_options(lyricore_dsp PRIVATE ${LYRICORE_WARNINGS})
 
@@ -60,7 +62,8 @@ if(LYRICORE_BUILD_TESTS)
         Tests/test_oversampler.cpp
         Tests/test_modules.cpp
         Tests/test_engine.cpp
-        Tests/test_intelligent.cpp)
+        Tests/test_intelligent.cpp
+        Tests/test_pitch_morph.cpp)
     target_link_libraries(lyricore_tests PRIVATE lyricore_params lyricore_dsp Threads::Threads)
     target_include_directories(lyricore_tests PRIVATE Tests)
     add_test(NAME lyricore_tests COMMAND lyricore_tests)

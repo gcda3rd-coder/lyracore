@@ -12,6 +12,7 @@
 // Prints a report: levels in/out, gain reduction statistics, latency, speed.
 #include "lyricore/dsp/Decibels.h"
 #include "lyricore/engine/Engine.h"
+#include "lyricore/modules/PitchModule.h"
 
 #include <chrono>
 #include <cmath>
@@ -107,6 +108,17 @@ bool setParam(engine::Engine& e, const std::string& arg) {
     float v = 0.f;
     if (!params::parseValue(params::kParams[idx], val.c_str(), v)) { std::fprintf(stderr, "bad value for %s: %s\n", id.c_str(), val.c_str()); return false; }
     e.params().set(static_cast<params::ParamId>(idx), v);
+    if (idx == params::PitchCharacter) {
+        // Choosing a vocal character writes its settings, as the interface does when you pick one.
+        // (A saved session restores the written settings instead, so later edits are kept.)
+        // Settings given after pitch.character on the command line override these.
+        using namespace params;
+        const auto& ch = modules::characterProfile(int(v + 0.5f));
+        auto& s = e.params();
+        s.set(PitchSpeed, ch.speed); s.set(PitchHumanize, ch.humanize); s.set(PitchTransition, ch.transition);
+        s.set(PitchStrength, ch.strength); s.set(PitchMode, float(ch.mode)); s.set(PitchFormantKeep, ch.keepFormant ? 1.f : 0.f);
+        s.set(FmtEnable, ch.formantOn ? 1.f : 0.f); s.set(FmtShift, ch.formantShift);
+    }
     return true;
 }
 

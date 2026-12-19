@@ -123,6 +123,7 @@ Engine::Engine() {
     slots_[kSlotDeHarsh].init(&deHarsh_, DhEnable);
     slots_[kSlotCleanup].init(&cleanup_, -1);   // gate/hum/noise reduction/de-reverb have their own switches
     slots_[kSlotRider].init(&rider_, RiderEnable);
+    slots_[kSlotPitch].init(&pitch_, -1);   // active when Pitch Corr, Formant or the Morph Wheel is on
     for (int i = 0; i < kNumOrderable; ++i) custom_[i].store(kOrders[0][i]);
 }
 
@@ -147,8 +148,11 @@ void Engine::prepare(double sampleRate, int maxBlockSize) {
     const PrepareInfo info{ sr_, kControlBlock };
     for (int k = 0; k < kNumSlots; ++k) slots_[k].prepare(info, kMaxSlotLatency);
     slots_[kSlotCleanup].prepare(info, cleanup_.maxLatency());   // prepared again with its larger maximum
+    slots_[kSlotPitch].prepare(info, pitch_.maxLatency());
+    morph_.prepare(sr_);
     sat_.selectOversampling(cache_);
     cleanup_.selectConfig(cache_);
+    pitch_.selectConfig(cache_);
     leveler_.prepare(sr_);
 
     ducker_.prepare(sr_);
@@ -158,7 +162,7 @@ void Engine::prepare(double sampleRate, int maxBlockSize) {
     stereo_.applyDiscrete(cache_);
     limiter_.prepare(sr_, tracking_);
 
-    const int maxLatency = kMaxSlotLatency * kNumSlots + cleanup_.maxLatency() + int(0.002 * sr_) + 64;
+    const int maxLatency = kMaxSlotLatency * kNumSlots + cleanup_.maxLatency() + pitch_.maxLatency() + int(0.002 * sr_) + 64;
     dryDelay_[0].prepare(maxLatency + kControlBlock);
     dryDelay_[1].prepare(maxLatency + kControlBlock);
 
@@ -200,6 +204,8 @@ void Engine::reset() noexcept {
     for (auto& s : slots_) s.reset();
     sat_.selectOversampling(cache_);
     cleanup_.selectConfig(cache_);
+    pitch_.selectConfig(cache_);
+    morph_.reset();
     leveler_.reset();
     autoGain_.setImmediate(1.f);
     ducker_.reset();
@@ -251,7 +257,22 @@ void Engine::drainParameterChanges() noexcept {
         if (!d.isDiscrete()) { smooth_[p].setTarget(v); return; }
         cache_.v[p] = v;
         // These change latency, so they go through the flush-and-fade global transition.
-        if (p == Mode || p == Oversample || p == ChainOrder || p == NrEnable || p == DrvEnable) { requestGlobalChange(); return; }
+        if (p == Mode || p == Oversample || p == ChainOrder || p == NrEnable || p == DrvEnable ||
+            p == PitchEnable || p == FmtEnable || p == MorphEnable) { requestGlobalChange(); return; }
+        if (p == PitchCharacter) {
+            // A vocal character writes its settings into the pitch controls (lock-free; the host sees the
+            // new values like any other parameter change, and the user can edit them afterwards).
+            const auto& ch = modules::characterProfile(int(v + 0.5f));
+            state_.set(PitchSpeed, ch.speed);
+            state_.set(PitchHumanize, ch.humanize);
+            state_.set(PitchTransition, ch.transition);
+            state_.set(PitchStrength, ch.strength);
+            state_.set(PitchMode, float(ch.mode));
+            state_.set(PitchFormantKeep, ch.keepFormant ? 1.f : 0.f);
+            state_.set(FmtEnable, ch.formantOn ? 1.f : 0.f);
+            state_.set(FmtShift, ch.formantShift);
+            return;
+        }
         if (p == StMonoCheck) { stereo_.applyDiscrete(cache_); return; }
         const int s = slotForDiscrete(p);
         if (s >= 0) slots_[s].markDiscreteChange();
@@ -263,6 +284,8 @@ void Engine::advanceControl(int n) noexcept {
         if (!kParams[p].isDiscrete()) cache_.v[p] = smooth_[p].skip(n);
     cache_.amount = cache_.pct(Amount);
     cache_.tracking = tracking_;
+    const float hardTune = morph_.apply(cache_, n);   // the Morph Wheel layer on top of the user's values
+    cache_.pitchEngage = cache_.on(PitchEnable) ? 1.f : hardTune;
 }
 
 void Engine::requestGlobalChange() noexcept {
@@ -312,6 +335,7 @@ void Engine::applyGlobalPending() noexcept {
     sat_.selectOversampling(cache_);
     slots_[kSlotSat].applyNow(cache_);
     cleanup_.selectConfig(cache_);
+    pitch_.selectConfig(cache_);
     limiter_.setTracking(tracking_);
     latency_.store(computeLatency(), std::memory_order_relaxed);
     pendingGlobal_ = false;
@@ -366,6 +390,7 @@ void Engine::processBlock(float* L, float* R, int n) noexcept {
 
     // ---- insert chain
     slots_[kSlotCleanup].process(L, R, n, c);
+    slots_[kSlotPitch].process(L, R, n, c);
     for (int k = 0; k < kNumOrderable; ++k) slots_[order_[k]].process(L, R, n, c);
     slots_[kSlotRider].process(L, R, n, c);
     slots_[kSlotPar].process(L, R, n, c);
