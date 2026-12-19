@@ -133,7 +133,7 @@ TEST(engine_switching_is_click_free) {
     p.set(OutLimiter, 0.f);
     p.set(SatDrive, 2.f);
     e->prepare(SR, 512);
-    const auto in = sine(220.0, SR, int(SR * 6), 0.2f);
+    const auto in = sine(220.0, SR, int(SR * 8), 0.2f);
     std::vector<float> L(in), R(in);
     struct Flip { int atBlock; ParamId id; float value; };
     const Flip flips[] = {
@@ -142,6 +142,8 @@ TEST(engine_switching_is_click_free) {
         { 330, Oversample, 3 }, { 380, EqEnable, 0 }, { 400, SatEnable, 0 }, { 420, FetEnable, 0 }, { 440, BodyEnable, 0 },
         { 460, ParEnable, 1 }, { 480, StMonoCheck, 1 }, { 500, StMonoCheck, 0 }, { 520, Bypass, 1 }, { 560, Bypass, 0 },
         { 600, InputGain, 12 }, { 640, ChainOrder, 4 }, { 700, SatType, 0 }, { 760, EqB1Gain, 12 },
+        { 800, NrEnable, 1 }, { 860, NrHum, 2 }, { 900, DrvEnable, 1 }, { 960, DhEnable, 1 }, { 1000, RiderEnable, 1 },
+        { 1040, RiderMode, 1 }, { 1080, RiderMode, 2 }, { 1120, AutoInput, 1 }, { 1180, NrEnable, 0 }, { 1220, DrvEnable, 0 },
     };
     size_t f = 0;
     for (int b = 0; b * 256 < int(in.size()); ++b) {
@@ -225,10 +227,10 @@ TEST(engine_sample_rates_mono_and_custom_order) {
         CHECK(rmsDb(in.data() + in.size() / 2, int(in.size() / 2)) > -30.0);
     }
     engine::Engine e;
-    CHECK(!e.setCustomOrder({ 0, 0, 1, 2, 3, 4 }));
-    CHECK(!e.setCustomOrder({ 0, 1, 2, 3, 4, 9 }));
-    CHECK(e.setCustomOrder({ 5, 4, 3, 2, 1, 0 }));
-    CHECK(e.customOrder()[0] == 5);
+    CHECK(!e.setCustomOrder({ 0, 0, 1, 2, 3, 4, 5 }));
+    CHECK(!e.setCustomOrder({ 0, 1, 2, 3, 4, 5, 9 }));
+    CHECK(e.setCustomOrder({ 6, 5, 4, 3, 2, 1, 0 }));
+    CHECK(e.customOrder()[0] == 6);
 }
 
 TEST(engine_meters_report) {

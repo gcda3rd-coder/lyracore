@@ -6,8 +6,8 @@ Phases follow Section 16 of the master specification and run in order. Each phas
 |---|---|---|
 | 1 | Research and architecture | **Complete** |
 | 2 | Core DSP: EQ, dynamic EQ, de-esser, FET, opto, saturation, body, parallel, delay, reverb, smart ducking, stereo, limiter, engine + gain staging | **Complete** |
-| 3 | Intelligent processing: automatic input level, noise reduction, hum, gate, de-reverb, de-harsher, rider | Next |
-| 4 | Pitch engine, formant, vocal characters, Sound Morph Wheel | |
+| 3 | Intelligent processing: automatic input level, noise reduction, hum, gate, de-reverb, de-harsher, rider | **Complete** |
+| 4 | Pitch engine, formant, vocal characters, Sound Morph Wheel | Next |
 | 5 | 50 factory presets × (regular + augmented) | |
 | 6 | Desktop interface (JUCE) | |
 | 7 | MPC interface (SDK skins, Q-Links) | |
@@ -24,7 +24,7 @@ Phases follow Section 16 of the master specification and run in order. Each phas
 | 1, 2 | Two separate editions sharing core DSP | Architecture done; shared code C++17 and cross-compiles for MPC ARM |
 | 3 | 17-stage configurable chain | Defined (order, enables, Chain Order); DSP Phase 2–4 |
 | 4 | Pitch correction + 10 characters | Defined (15 params); DSP Phase 4 |
-| 5 | Rider, NR, de-reverb, de-harsher, body, smart ducking | Defined; DSP Phases 2–3 |
+| 5 | Rider, NR, de-reverb, de-harsher, body, smart ducking | **Built and tested** (Phases 2–3), plus Auto Input |
 | 6 | EQ, dynamic EQ, dual de-esser, FET, opto, serial/parallel | Defined; filters + Butterworth slopes built and tested; rest Phase 2 |
 | 7 | Saturation family | Defined; oversampler built and tested; shapers Phase 2 |
 | 8 | Delay, reverb (7 types), stereo | Defined; DSP Phase 2 |

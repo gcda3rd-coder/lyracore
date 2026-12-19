@@ -18,6 +18,7 @@
 #include "lyricore/modules/DynamicsModules.h"
 #include "lyricore/modules/EqModules.h"
 #include "lyricore/modules/FxModules.h"
+#include "lyricore/modules/IntelligentModules.h"
 #include "lyricore/params/ParameterState.h"
 
 #include <array>
@@ -29,7 +30,7 @@ namespace lyricore::engine {
 class Slot {
 public:
     void init(Module* m, int enableParam) noexcept { module_ = m; enableParam_ = enableParam; }
-    void prepare(const PrepareInfo& info, int maxLatency);
+    void prepare(const PrepareInfo& info, int maxLatency);   // maxLatency: the most this module can ever add
     void reset() noexcept;
     void markDiscreteChange() noexcept { pending_ = true; }
     void applyNow(const ParamCache& c) noexcept;           // apply discrete params immediately (output muted)
@@ -47,7 +48,11 @@ private:
     float dL_[kControlBlock] = {}, dR_[kControlBlock] = {};
 };
 
-enum SlotId : int { kSlotEq, kSlotDynEq, kSlotDeEss, kSlotComp, kSlotSat, kSlotBody, kNumOrderable, kSlotPar = kNumOrderable, kNumSlots };
+// Re-orderable inserts first (0..kNumOrderable-1), then the fixed-position slots.
+enum SlotId : int {
+    kSlotEq, kSlotDynEq, kSlotDeEss, kSlotDeHarsh, kSlotComp, kSlotSat, kSlotBody, kNumOrderable,
+    kSlotCleanup = kNumOrderable, kSlotRider, kSlotPar, kNumSlots
+};
 
 struct EngineMeters {
     dsp::LevelMeter input, output;
@@ -66,8 +71,8 @@ public:
 
     void setTempo(double bpm) noexcept { tempo_.store(bpm, std::memory_order_relaxed); }
 
-    // Order of the six re-orderable insert slots used when Chain Order = Custom.
-    // Returns false (and changes nothing) unless it is a permutation of 0..5.
+    // Order of the seven re-orderable insert slots used when Chain Order = Custom.
+    // Returns false (and changes nothing) unless it is a permutation of 0..6.
     bool setCustomOrder(const std::array<int, kNumOrderable>& order) noexcept;
     std::array<int, kNumOrderable> customOrder() const noexcept;
 
@@ -76,6 +81,10 @@ public:
 
     // Total plugin latency in samples for the current mode/oversampling. Report this to the host.
     int latencySamples() const noexcept { return latency_.load(std::memory_order_relaxed); }
+
+    // For the UI: current Auto Input trim and Vocal Rider gain, in dB.
+    float autoInputDb() const noexcept { return autoTrimDb_.load(std::memory_order_relaxed); }
+    float riderGainDb() const noexcept { return rider_.gainDb(); }
 
     const ParamCache& cache() const noexcept { return cache_; }   // for tests
 
@@ -101,8 +110,12 @@ private:
     modules::Saturation sat_;
     modules::BodyShaper body_;
     modules::ParallelBus par_;
+    modules::Cleanup cleanup_;
+    modules::DeHarsher deHarsh_;
+    modules::VocalRider rider_;
+    modules::InputLeveler leveler_;
     Slot slots_[kNumSlots];
-    int order_[kNumOrderable] = { 0, 1, 2, 3, 4, 5 };
+    int order_[kNumOrderable] = { 0, 1, 2, 3, 4, 5, 6 };
     std::atomic<int> custom_[kNumOrderable];
     std::atomic<bool> customDirty_{false};
     bool tracking_ = false;
@@ -125,7 +138,8 @@ private:
     void requestGlobalChange() noexcept;
     void stepGlobalPhase(int n) noexcept;
 
-    dsp::GainSmoother inGain_, outGain_, matchGain_;
+    dsp::GainSmoother inGain_, autoGain_, outGain_, matchGain_;
+    std::atomic<float> autoTrimDb_{0.f};
     dsp::LinearSmoother mix_, bypass_;
     dsp::DelayLine dryDelay_[2];
     std::atomic<int> latency_{0};

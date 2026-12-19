@@ -106,3 +106,53 @@ Params.def (de-esser listen help text), CMakeLists.txt, build script, docs
 
 ### Next step: Phase 3, intelligent processing
 Automatic input level, vocal rider, noise reduction (gate, hum, broadband, room), de-reverb, de-harsher, each tested on synthetic signals and on the owner's recording.
+
+## Phase 3 — Intelligent processing (complete, 2026-12-19)
+
+### Completed
+* **Auto Input** (new parameter `global.autoInput`): measures the active vocal (voice-activity gated, noise floor tracked) and sets input gain toward -18 dBFS RMS; learns in ~5 s of singing, then follows only slow changes; range -20 to +40 dB.
+* **Cleanup** slot, first in the chain: hum notches (50/60 Hz + 5 harmonics), STFT noise reduction (minimum-statistics noise floor, decision-directed Wiener gain, frequency/time smoothing for artifact control), room-noise reduction below 1 kHz (Mix only), STFT de-reverb (late-reverberation estimate from the smoothed spectrum 50 ms earlier, Mix only), downward-expander gate. The STFT (1024 points in Mix, 256 in Tracking at 44.1/48 kHz) and its latency exist only while Cleanup or De-Reverb is on; switching them uses the click-free global transition.
+* **De-Harsher**: 12 detector bands across focus/2..focus*2; a band is cut only when it rises above its neighbours 1/3 octave away by more than the sensitivity threshold.
+* **Vocal Rider** slot after the inserts: activity-gated level riding with range, speed, Hold and Manual modes.
+* Engine: 7 re-orderable inserts (De-Harsher added), fixed Cleanup and Rider slots, UI read-outs for Auto Input trim and rider gain.
+* User manual updated (new section, controls table, latency table, chain order, video plan).
+
+### Files created or changed
+```
+Shared_DSP/include/lyricore/dsp/Fft.h, src/Fft.cpp                               (new)
+Shared_DSP/include/lyricore/modules/IntelligentModules.h, src/modules/IntelligentModules.cpp   (new)
+Tests/test_intelligent.cpp                                                        (new)
+Engine.h/.cpp, Params.def (global.autoInput), test_engine.cpp, CMakeLists.txt, docs
+.github/workflows/ci.yml, .github/ISSUE_TEMPLATE/bug_report.md, CONTRIBUTING.md   (GitHub preparation)
+```
+
+### What compiled
+* Linux x86-64 GCC 13.3 strict warnings: clean. ARM64 + ARMv7 cross-compiles with -Werror: clean.
+
+### What was tested (52 tests, 0 failures; ASan + UBSan clean)
+| Area | Result |
+|---|---|
+| Auto Input | Vocals at -50, -36 and -10 dBFS end at -19.1, -16.7, -16.9 dBFS; room noise alone never raises the gain |
+| Vocal Rider | 16 dB loud/quiet phrase difference reduced to 2.8 dB (range 12 dB); Manual mode exact |
+| Gate | Gaps -81 -> -100 dBFS, phrases +0.01 dB |
+| Hum | 60 Hz -69 dB, 180 Hz -100 dB, 1 kHz 0.0 dB |
+| Noise reduction | Steady hiss 13.1 dB lower (setting allows 14.4), tone underneath -0.44 dB; latency reported = measured (1161 samples at 48 kHz incl. the rest of the chain) |
+| De-Reverb | Reverb tail -11.4 dB, direct sound -0.3 dB |
+| De-Harsher | 3.2 kHz resonance -3.7 dB, plain noise 0.00 dB |
+| Clicks | 34 switches including Cleanup, De-Reverb, De-Harsher, Rider modes, Auto Input: none |
+| Owner's recordings | Track 1 (in -53 dBFS RMS) and Timeline 1 (in -40 dBFS RMS) both out at -20.1 dBFS RMS with no manual gain; no clipping; Track 1 background between phrases -39 -> -47 dBFS; 27x real time with Cleanup on |
+
+### Changes made because of tests
+* The STFT reported one hop less latency than it has: fixed (latency = frame length).
+* Noise floor was underestimated 2.6x (bias factor), and power subtraction left 9 dB where 14 was set: moved to a decision-directed Wiener gain with a corrected bias.
+* De-reverb compared a smoothed spectrum with an unsmoothed one, hiding most of the tail: both now use the same smoothing.
+* De-harsher bands were too far apart to see narrow resonances: 6 -> 12 bands, neighbour-based reference.
+* Gate detector released too slowly to close in short gaps: 100 -> 15 ms (hold still prevents chatter).
+
+### Remaining problems
+1. Listening tests are the owner's. Before/after clips of Track 1 were provided.
+2. With Cleanup or De-Reverb on, Mix-mode latency is about 24 ms at 48 kHz: fine with DAW delay compensation; Tracking mode stays near 6 ms.
+3. GitHub: the repository exists (gcda3rd-coder/lyricore-vocal-suite) but the Claude GitHub connector has read-only access; uploads are done by the owner (drag and drop) until write access is granted.
+
+### Next step: Phase 4, pitch and morph engine
+Pitch detection (MPM), PSOLA correction with formant preservation, key/scale, retune/humanize/transition, natural and robotic modes, the ten vocal characters, formant shifting, then the Sound Morph Wheel engine.

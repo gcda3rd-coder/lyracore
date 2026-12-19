@@ -37,8 +37,10 @@ No third-party source code is included in the repository today.
 | Butterworth cascade pole Qs | `Svf.h` | Standard filter theory |
 | McLeod Pitch Method (planned) | Phase 4 | P. McLeod, G. Wyvill, "A Smarter Way to Find Pitch", ICMC 2005 |
 | TD-PSOLA (planned) | Phase 4 | E. Moulines, F. Charpentier, Speech Communication 9, 1990 |
-| Minimum-statistics noise estimation (planned) | Phase 3 | R. Martin, IEEE Trans. Speech & Audio 9(5), 2001 |
-| Late-reverberation spectral suppression (planned) | Phase 3 | K. Lebart, J.-M. Boucher, P. Denbigh, Acta Acustica 87, 2001 |
+| Minimum-statistics noise estimation | `IntelligentModules.cpp` | R. Martin, IEEE Trans. Speech & Audio 9(5), 2001 |
+| Decision-directed Wiener noise suppression | `IntelligentModules.cpp` | Y. Ephraim, D. Malah, IEEE Trans. ASSP 32(6), 1984 |
+| Late-reverberation spectral suppression | `IntelligentModules.cpp` | K. Lebart, J.-M. Boucher, P. Denbigh, Acta Acustica 87, 2001 |
+| Radix-2 FFT | `Fft.cpp` | Cooley & Tukey, 1965 |
 | Feedback delay network reverb (planned) | Phase 2 | J.-M. Jot, A. Chaigne, AES 1991 |
 
 Patents: the original real-time pitch-correction patent (US 5,973,252, filed 1998) has expired. The planned methods are published academic techniques. A formal freedom-to-operate review is a legal task outside this project and is recommended before commercial release.

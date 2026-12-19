@@ -88,10 +88,10 @@ void Slot::process(float* L, float* R, int n, const ParamCache& c) noexcept {
 namespace {
 
 constexpr int kOrders[4][kNumOrderable] = {
-    { kSlotEq, kSlotDynEq, kSlotDeEss, kSlotComp, kSlotSat, kSlotBody },   // Standard
-    { kSlotComp, kSlotEq, kSlotDynEq, kSlotDeEss, kSlotSat, kSlotBody },   // Comp>EQ
-    { kSlotEq, kSlotBody, kSlotSat, kSlotDynEq, kSlotDeEss, kSlotComp },   // Tone First
-    { kSlotEq, kSlotDynEq, kSlotComp, kSlotSat, kSlotBody, kSlotDeEss },   // DeEss Last
+    { kSlotEq, kSlotDynEq, kSlotDeEss, kSlotDeHarsh, kSlotComp, kSlotSat, kSlotBody },   // Standard
+    { kSlotComp, kSlotEq, kSlotDynEq, kSlotDeEss, kSlotDeHarsh, kSlotSat, kSlotBody },   // Comp>EQ
+    { kSlotEq, kSlotBody, kSlotSat, kSlotDynEq, kSlotDeEss, kSlotDeHarsh, kSlotComp },   // Tone First
+    { kSlotEq, kSlotDynEq, kSlotComp, kSlotSat, kSlotBody, kSlotDeHarsh, kSlotDeEss },   // DeEss Last
 };
 
 int slotForDiscrete(ParamId p) noexcept {
@@ -102,6 +102,8 @@ int slotForDiscrete(ParamId p) noexcept {
         case FetRatio: case OptoMode: case CompRouting: return kSlotComp;
         case SatType: case SatAutoGain: return kSlotSat;
         case ParTone: return kSlotPar;
+        case NrHum: return kSlotCleanup;
+        case RiderMode: return kSlotRider;
         default: return -1;
     }
 }
@@ -118,6 +120,9 @@ Engine::Engine() {
     slots_[kSlotSat].init(&sat_, SatEnable);
     slots_[kSlotBody].init(&body_, BodyEnable);
     slots_[kSlotPar].init(&par_, ParEnable);
+    slots_[kSlotDeHarsh].init(&deHarsh_, DhEnable);
+    slots_[kSlotCleanup].init(&cleanup_, -1);   // gate/hum/noise reduction/de-reverb have their own switches
+    slots_[kSlotRider].init(&rider_, RiderEnable);
     for (int i = 0; i < kNumOrderable; ++i) custom_[i].store(kOrders[0][i]);
 }
 
@@ -140,8 +145,11 @@ void Engine::prepare(double sampleRate, int maxBlockSize) {
     selectOrder(cache_.idx(ChainOrder));
 
     const PrepareInfo info{ sr_, kControlBlock };
-    for (auto& s : slots_) s.prepare(info, kMaxSlotLatency);
+    for (int k = 0; k < kNumSlots; ++k) slots_[k].prepare(info, kMaxSlotLatency);
+    slots_[kSlotCleanup].prepare(info, cleanup_.maxLatency());   // prepared again with its larger maximum
     sat_.selectOversampling(cache_);
+    cleanup_.selectConfig(cache_);
+    leveler_.prepare(sr_);
 
     ducker_.prepare(sr_);
     delay_.prepare(sr_);
@@ -150,7 +158,7 @@ void Engine::prepare(double sampleRate, int maxBlockSize) {
     stereo_.applyDiscrete(cache_);
     limiter_.prepare(sr_, tracking_);
 
-    const int maxLatency = kMaxSlotLatency * kNumSlots + int(0.002 * sr_) + 64;
+    const int maxLatency = kMaxSlotLatency * kNumSlots + cleanup_.maxLatency() + int(0.002 * sr_) + 64;
     dryDelay_[0].prepare(maxLatency + kControlBlock);
     dryDelay_[1].prepare(maxLatency + kControlBlock);
 
@@ -159,6 +167,8 @@ void Engine::prepare(double sampleRate, int maxBlockSize) {
     pendingGlobal_ = false;
     phase_ = GlobalPhase::Idle;
     inGain_.prepare(sr_, 20.f);
+    autoGain_.prepare(sr_, 1000.f);
+    autoGain_.setImmediate(1.f);
     outGain_.prepare(sr_, 20.f);
     matchGain_.prepare(sr_, 200.f);
     mix_.prepare(sr_, 5.f);
@@ -189,6 +199,9 @@ void Engine::prepare(double sampleRate, int maxBlockSize) {
 void Engine::reset() noexcept {
     for (auto& s : slots_) s.reset();
     sat_.selectOversampling(cache_);
+    cleanup_.selectConfig(cache_);
+    leveler_.reset();
+    autoGain_.setImmediate(1.f);
     ducker_.reset();
     delay_.reset();
     reverb_.reset();
@@ -237,7 +250,8 @@ void Engine::drainParameterChanges() noexcept {
         const ParamDef& d = kParams[p];
         if (!d.isDiscrete()) { smooth_[p].setTarget(v); return; }
         cache_.v[p] = v;
-        if (p == Mode || p == Oversample || p == ChainOrder) { requestGlobalChange(); return; }
+        // These change latency, so they go through the flush-and-fade global transition.
+        if (p == Mode || p == Oversample || p == ChainOrder || p == NrEnable || p == DrvEnable) { requestGlobalChange(); return; }
         if (p == StMonoCheck) { stereo_.applyDiscrete(cache_); return; }
         const int s = slotForDiscrete(p);
         if (s >= 0) slots_[s].markDiscreteChange();
@@ -297,6 +311,7 @@ void Engine::applyGlobalPending() noexcept {
     selectOrder(cache_.idx(ChainOrder));
     sat_.selectOversampling(cache_);
     slots_[kSlotSat].applyNow(cache_);
+    cleanup_.selectConfig(cache_);
     limiter_.setTracking(tracking_);
     latency_.store(computeLatency(), std::memory_order_relaxed);
     pendingGlobal_ = false;
@@ -328,6 +343,11 @@ void Engine::processBlock(float* L, float* R, int n) noexcept {
 
     // ---- input stage (the global fade is applied here and again at the output)
     inGain_.setTarget(dsp::dbToGain(c[InputGain]));
+    {
+        const float trim = leveler_.process(L, R, n, c.on(AutoInput));   // analyses the raw input
+        autoGain_.setTarget(dsp::dbToGain(trim));
+        autoTrimDb_.store(trim, std::memory_order_relaxed);
+    }
     for (int i = 0; i < n; ++i) {
         const float fade = globalFade_.next();
         fadeVals_[i] = fade;
@@ -335,7 +355,7 @@ void Engine::processBlock(float* L, float* R, int n) noexcept {
         R[i] *= fade;
         dryDelay_[0].push(L[i]);
         dryDelay_[1].push(R[i]);
-        const float g = inGain_.next();
+        const float g = inGain_.next() * autoGain_.next();
         L[i] *= g;
         R[i] *= g;
     }
@@ -345,7 +365,9 @@ void Engine::processBlock(float* L, float* R, int n) noexcept {
     }
 
     // ---- insert chain
+    slots_[kSlotCleanup].process(L, R, n, c);
     for (int k = 0; k < kNumOrderable; ++k) slots_[order_[k]].process(L, R, n, c);
+    slots_[kSlotRider].process(L, R, n, c);
     slots_[kSlotPar].process(L, R, n, c);
 
     // ---- send effects with smart ducking

@@ -34,7 +34,7 @@ Default order (Section 3 of the spec). Every stage has its own enable switch, an
 |---|---|---|---|---|
 | 1 | Input gain | Smoothed gain, input meter | yes | yes |
 | 2 | Cleanup | Downward expander; hum notch comb (fundamental + 5 harmonics); STFT noise suppression with minimum-statistics noise-floor tracking and temporal smoothing (artifact control); room-tone reduction | gate + hum only | reduced FFT size (target) |
-| 3 | De-reverb | STFT late-reverberation suppression from an exponential-decay model of the room (spectral decay estimate per bin) | paused | under evaluation (CPU) |
+| 3 | De-reverb (shares the STFT with stage 2) | STFT late-reverberation suppression from an exponential-decay model of the room (spectral decay estimate per bin) | paused | under evaluation (CPU) |
 | 4 | Pitch correction | Detection: McLeod Pitch Method (normalised square difference) with octave-error checks. Correction: TD-PSOLA (pitch-synchronous overlap-add). PSOLA keeps the spectral envelope, so formants are preserved by construction | low-latency variant | yes (no MIDI guide) |
 | 5 | Formant | Grain resampling inside PSOLA moves the envelope independently of pitch | yes | yes |
 | 6 | Subtractive EQ | Butterworth HPF/LPF 12–48 dB/oct + 4 bands, all zero-delay-feedback SVF | yes | yes |

@@ -5,7 +5,7 @@ A professional vocal-processing plugin in two editions that share one DSP core:
 * **Desktop**: VST3 / AU / Standalone for Windows and macOS (JUCE)
 * **Akai MPC**: native plugin for the MPC One G2 and other MPCs, built with the official Akai MPC Plugin SDK
 
-Current status: **Phase 2 of 10 complete.** The processing engine and the core modules work (EQ, dynamic EQ, de-esser, FET and opto compression, saturation, body shaper, parallel bus, delay, reverb, smart ducking, stereo, limiter) and can be used offline with `lyricore_render`. Pitch correction, the Morph Wheel, presets and the plugin interfaces come in later phases. See `Documentation/PHASE_REPORTS.md`.
+Current status: **Phase 3 of 10 complete.** The processing engine and its modules work (Auto Input, cleanup with hum removal / noise reduction / gate, de-reverb, EQ, dynamic EQ, de-esser, de-harsher, FET and opto compression, saturation, body shaper, vocal rider, parallel bus, delay, reverb, smart ducking, stereo, limiter) and can be used offline with `lyricore_render`. Pitch correction, the Morph Wheel, presets and the plugin interfaces come in later phases. See `Documentation/PHASE_REPORTS.md`.
 
 ## Render a vocal offline
 

@@ -31,6 +31,8 @@ target_compile_options(lyricore_params PRIVATE ${LYRICORE_WARNINGS})
 # ---- Shared DSP
 add_library(lyricore_dsp STATIC
     Shared_DSP/src/Oversampler.cpp
+    Shared_DSP/src/Fft.cpp
+    Shared_DSP/src/modules/IntelligentModules.cpp
     Shared_DSP/src/modules/EqModules.cpp
     Shared_DSP/src/modules/DynamicsModules.cpp
     Shared_DSP/src/modules/FxModules.cpp
@@ -57,7 +59,8 @@ if(LYRICORE_BUILD_TESTS)
         Tests/test_dsp_utils.cpp
         Tests/test_oversampler.cpp
         Tests/test_modules.cpp
-        Tests/test_engine.cpp)
+        Tests/test_engine.cpp
+        Tests/test_intelligent.cpp)
     target_link_libraries(lyricore_tests PRIVATE lyricore_params lyricore_dsp Threads::Threads)
     target_include_directories(lyricore_tests PRIVATE Tests)
     add_test(NAME lyricore_tests COMMAND lyricore_tests)
