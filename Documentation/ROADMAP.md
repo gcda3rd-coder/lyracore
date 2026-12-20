@@ -10,8 +10,8 @@ Phases follow Section 16 of the master specification and run in order. Each phas
 | 4 | Pitch engine, formant, vocal characters, Sound Morph Wheel | **Complete** |
 | 5 | 50+ factory presets (one version each, owner's decision 2026-12-19) | **Complete** (55) |
 | 6 | Desktop interface (JUCE) | **Complete** |
-| 7 | MPC interface (SDK skins, Q-Links) | Next |
-| 8 | Tracking and Mix modes (final latency/CPU tuning) | |
+| 7 | MPC interface (SDK skins, Q-Links) | **Complete** (hardware test pending) |
+| 8 | Tracking and Mix modes (final latency/CPU tuning) | Next |
 | 9 | Platform builds: Windows, macOS, MPC ARM | |
 | 10 | Testing, optimisation, release | |
 
@@ -31,9 +31,9 @@ Phases follow Section 16 of the master specification and run in order. Each phas
 | 9 | Sound Morph Wheel | **Built and tested** (Phase 4) |
 | 10 | Tracking / Mix modes | Designed; mode-only flags defined; Phase 8 |
 | 11 | 50+ presets (Augmented versions dropped at the owner's request) | **Built and tested** (55, Phase 5) |
-| 12 | Producer UI, advanced pages, MPC touch UI | Desktop UI **built and tested** (Phase 6); MPC touch UI Phase 7 |
+| 12 | Producer UI, advanced pages, MPC touch UI | **Built and tested**: desktop (Phase 6), MPC 17 touch pages + Q-Links (Phase 7) |
 | 13 | Meters, clip detection, GR meters, gain-matched bypass | Meters **built and tested**; gain match designed (Phase 2) |
 | 14 | Modular C++, RT safety, smoothing, denormals, SR changes, oversampling, licences | Utilities **built and tested**; DEPENDENCIES.md written; project licensed AGPL-3.0-or-later |
-| 15 | MPC optimisation | Platform study done (MPC_PLATFORM.md); Phase 7 |
+| 15 | MPC optimisation | MPC edition built, validated, CPU measured per preset (Phase 7); on-device test pending |
 | 17 | Project structure | Done |
 | 18 | Quality rules | Enforced in tests where testable (e.g. no RT allocation, MPC text limits) |

@@ -326,3 +326,61 @@ Resumed at the owner's request on 2026-12-20 after a pause.
 2. The macOS AU and Windows VST3 binaries are not built yet. They need those systems or CI (Phase 9).
 
 ### Next step: Phase 7, MPC interface
+Touch pages and Q-Links for the MPC edition, built with the official MPC Plugin SDK.
+
+## Phase 7 — MPC interface (complete; on-device test pending, 2026-12-20)
+
+### What was built
+* **MPC edition** (`Akai_MPC/Lyricore/`). It is an MPC Plugin SDK effect project, with `src/LyricoreMPC.cpp` derived from `mpc::Plugin`. It runs the shared engine unchanged; `sync_shared.py` copies the code in.
+* **177 parameters.**
+  * Index 0 is Meter View, which is display only, so the MPC's nudge of parameter 0 is harmless.
+  * Index 1 is **Preset**, covering the 55 factory presets. It loads them the same way as the desktop: key, scale, input gain and clean-up are kept.
+  * Every other shared parameter follows in the shared table's order.
+  * Value curves are identical to the desktop's, so one knob position means the same value in both editions.
+* **17 touch pages:** MAIN, MORPH, PITCH, CLEAN UP, EQ, EQ 2, DYN EQ, DE-ESS, HARSH, COMP, COLOUR, BODY, RIDER, DELAY, REVERB, SPACE, OUTPUT.
+  * Every control the MPC can use is on a page.
+  * Each row of four is one row of Q-Links.
+  * Delay Time and Delay Div swap places with Delay Sync.
+  * `gen_ui.py` writes `ui.json` from the page lists and the shared parameter table.
+* **MPC Sample Knob FX:** Preset, Amount and Retune; with SHIFT, Reverb, Delay and Output.
+* **Screen follows the engine.** When a vocal character or a preset changes values, the MPC's display is updated about 15 times a second. A preset choice updates it immediately. These updates are atomic stores, safe on the audio thread.
+* **Projects.**
+  * Every parameter is saved by id, plus extra state: the engine's values, the custom chain order and the morph slots.
+  * Loading restores the values "quietly", so a restored vocal character never overwrites restored pitch settings.
+  * Saving straight after loading gives the same bytes.
+* **Latency** is measured on the audio thread and reported to the host from the UI thread. With the first preset it is 30.2 ms in Mix and 18.4 ms in Tracking.
+* `build_mpc.sh` runs everything with one command. Outputs:
+  * `dist/lyricore-0.7.0-mpc.zip`, containing the plugin folder and INSTALL.txt;
+  * page previews in `Documentation/screenshots/mpc/`.
+
+### Decisions
+* **64-bit MPCs are the supported target.** 32-bit MPCs are listed as not recommended because of CPU.
+  * Measured on a 2.3 GHz Xeon core, 128-frame blocks, across all 55 presets on the owner's recordings: Mix averages 3.6-3.9% and peaks at 8.5% (Deep Monster); Tracking averages 2.9-3.1% and peaks at 6.7%.
+  * The 32-bit library is still shipped, because the SDK's validator requires it.
+* **Nothing reduced:** noise reduction, de-reverb and the reverb run the same algorithms as on the desktop.
+* **No meters on the MPC yet.** The SDK's simple page format has no meters the plugin can feed.
+
+### What was tested
+| Check | Result |
+|---|---|
+| SDK build (native, arm32, arm64), skins, validator | 0 errors, 0 warnings |
+| SDK host simulator, blocks of 32 / 128 / 512. Covers re-prepare, 200 random parameter writes, state round trip (byte-identical), invalid chunk, in-place processing, silence, NaN/clipping/denormals | 20 + 20 + 19 passed, 0 warnings, 0 failures |
+| Page previews (17 pages) | 0 problems |
+| Lyricore MPC tests (`Akai_MPC/tests`). Covers: value mapping identical to the shared table at 21 points per parameter; defaults; Knob FX indices; presets keep key and scale with the screen following; a character from the screen; project round trip with a character and hand-edited pitch, custom order and morph slot; load after random edits (byte-identical); chunk without extra state; latency in both modes; 600 random blocks of 1-512 frames | 557 checks, 0 failed |
+| MPC build against the desktop engine (`lyricore_render`), first preset, owner's recording | Same output to -71.5 dB, offset by exactly the reported latency |
+| Desktop suites, unchanged | core 73/73, plugin 386/386, host check 45/45 |
+
+Also fixed during testing: a value written to a switch or list was stored unsnapped until the next screen update, and preset values reached the screen one update late. As a result, a save made in that gap was not byte-identical. Both now update immediately.
+
+Owner's recordings rendered through the MPC plugin build (`host_sim render`): Track 1 with Modern Rap Lead; Timeline with Melodic Trap in Mix and in Tracking. Track 1 stays quiet after processing (output about -44 dBFS RMS). The recording itself is around -52 dBFS RMS, which is below the range Auto Input can lift fully.
+
+### Remaining problems
+1. **No on-device test yet.** Compatibility is claimed only after the owner's MPC One G2 test. The checklist is in MPC_PLATFORM.md: loads, pages, Q-Links, project and preset recall, CPU at 128 frames, a 30-minute soak.
+2. The ARM CPU figures are estimates from x86 measurements.
+3. Whether the MPC re-reads latency when Mode changes needs the hardware (Phase 8).
+4. No meters, spectrum display or drawn Morph Wheel on the MPC.
+5. MIDI-guided pitch correction is desktop only, because MPC effects receive no MIDI.
+
+### Next step: Phase 8, Tracking and Mix modes
+Final latency and CPU tuning.
+

@@ -1,0 +1,6 @@
+# Copied in by Akai_MPC/sync_shared.py from the shared code; never edit these copies.
+src/lyricore/
+src/shared_*.cpp
+build/
+build.log
+dist/

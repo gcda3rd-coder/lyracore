@@ -1,0 +1,47 @@
+{
+  "name": "Lyricore",
+  "manufacturer": "Lyricore",
+  "version": "0.7.0",
+  "sdk-version": "1.2",
+  "format": "vst2",
+  "kind": "effect",
+  "uid": "LyVs",
+  "numInputs": 2,
+  "numOutputs": 2,
+  "category": "Effect",
+  "shortName": "Lyricore",
+  "knobs": [
+    {
+      "parameter": 1,
+      "label": "Preset"
+    },
+    {
+      "parameter": 6,
+      "label": "Amount"
+    },
+    {
+      "parameter": 28,
+      "label": "Retune"
+    }
+  ],
+  "shiftKnobs": [
+    {
+      "parameter": 150,
+      "label": "Reverb"
+    },
+    {
+      "parameter": 139,
+      "label": "Delay"
+    },
+    {
+      "parameter": 5,
+      "label": "Output"
+    }
+  ],
+  "file32": "VST/lyricore-arm32.so",
+  "file64": "VST/lyricore-arm64.so",
+  "description": "Lyricore Vocal Suite: a complete vocal chain in one effect. Pitch correction with ten vocal characters, clean-up, EQ, de-essing, compression, saturation, delay, reverb and the Sound Morph Wheel, with 55 level-matched presets.",
+  "author": "Lyricore",
+  "url": "",
+  "license": "AGPL-3.0-or-later"
+}

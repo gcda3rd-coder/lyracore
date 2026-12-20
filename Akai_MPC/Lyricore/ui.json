@@ -1,0 +1,946 @@
+{
+ "kit": "cyan",
+ "qlinkGroups": "rows",
+ "style": {
+  "background": "ff121417",
+  "accent": "ff4ea1ff",
+  "text": "ffffffff",
+  "muted": "ff9aa3b2"
+ },
+ "pages": [
+  {
+   "name": "MAIN",
+   "controls": [
+    {
+     "param": "Preset",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Mode",
+     "widget": "switch"
+    },
+    {
+     "param": "Auto Input",
+     "widget": "switch"
+    },
+    {
+     "param": "Bypass",
+     "widget": "switch"
+    },
+    {
+     "param": "Character",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Key",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Scale",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Pitch Corr",
+     "widget": "switch"
+    },
+    {
+     "param": "Retune Spd",
+     "widget": "knob"
+    },
+    {
+     "param": "Humanize",
+     "widget": "knob"
+    },
+    {
+     "param": "Vocal Amt",
+     "widget": "knob"
+    },
+    {
+     "param": "Dry/Wet",
+     "widget": "knob"
+    },
+    {
+     "param": "Input Gain",
+     "widget": "knob"
+    },
+    {
+     "param": "Reverb Mix",
+     "widget": "knob"
+    },
+    {
+     "param": "Delay Mix",
+     "widget": "knob"
+    },
+    {
+     "param": "Output Gain",
+     "widget": "knob"
+    }
+   ]
+  },
+  {
+   "name": "MORPH",
+   "controls": [
+    {
+     "param": "Morph",
+     "widget": "switch"
+    },
+    {
+     "param": "Morph Slot",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "widget": "empty"
+    },
+    {
+     "widget": "empty"
+    },
+    {
+     "param": "Morph Angle",
+     "widget": "knob"
+    },
+    {
+     "param": "Morph Depth",
+     "widget": "knob"
+    },
+    {
+     "param": "Morph Int",
+     "widget": "knob"
+    },
+    {
+     "param": "Morph Glide",
+     "widget": "knob"
+    }
+   ]
+  },
+  {
+   "name": "PITCH",
+   "controls": [
+    {
+     "param": "Pitch Corr",
+     "widget": "switch"
+    },
+    {
+     "param": "Character",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Key",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Scale",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Retune Spd",
+     "widget": "knob"
+    },
+    {
+     "param": "Humanize",
+     "widget": "knob"
+    },
+    {
+     "param": "Transition",
+     "widget": "knob"
+    },
+    {
+     "param": "Strength",
+     "widget": "knob"
+    },
+    {
+     "param": "Tune Mode",
+     "widget": "switch"
+    },
+    {
+     "param": "Formant Keep",
+     "widget": "switch"
+    },
+    {
+     "param": "Range Low",
+     "widget": "knob"
+    },
+    {
+     "param": "Range High",
+     "widget": "knob"
+    },
+    {
+     "param": "Transpose",
+     "widget": "knob"
+    },
+    {
+     "param": "Fine Tune",
+     "widget": "knob"
+    },
+    {
+     "param": "Formant",
+     "widget": "switch"
+    },
+    {
+     "param": "Fmt Shift",
+     "widget": "knob"
+    }
+   ]
+  },
+  {
+   "name": "CLEAN UP",
+   "controls": [
+    {
+     "param": "Cleanup",
+     "widget": "switch"
+    },
+    {
+     "param": "Noise Red",
+     "widget": "knob"
+    },
+    {
+     "param": "NR Sense",
+     "widget": "knob"
+    },
+    {
+     "param": "NR Smooth",
+     "widget": "knob"
+    },
+    {
+     "param": "Hum Freq",
+     "widget": "switch"
+    },
+    {
+     "param": "Hum Remove",
+     "widget": "knob"
+    },
+    {
+     "param": "Room Noise",
+     "widget": "knob"
+    },
+    {
+     "widget": "empty"
+    },
+    {
+     "param": "Gate Thresh",
+     "widget": "knob"
+    },
+    {
+     "param": "Gate Range",
+     "widget": "knob"
+    },
+    {
+     "widget": "empty"
+    },
+    {
+     "widget": "empty"
+    },
+    {
+     "param": "De-Reverb",
+     "widget": "switch"
+    },
+    {
+     "param": "DeVerb Amt",
+     "widget": "knob"
+    },
+    {
+     "param": "DeVerb Tail",
+     "widget": "knob"
+    },
+    {
+     "param": "DeVerb Sens",
+     "widget": "knob"
+    }
+   ]
+  },
+  {
+   "name": "EQ",
+   "controls": [
+    {
+     "param": "EQ",
+     "widget": "switch"
+    },
+    {
+     "param": "Low Cut",
+     "widget": "knob"
+    },
+    {
+     "param": "LowCut Slope",
+     "widget": "switch"
+    },
+    {
+     "widget": "empty"
+    },
+    {
+     "param": "High Cut",
+     "widget": "knob"
+    },
+    {
+     "param": "HiCut Slope",
+     "widget": "switch"
+    },
+    {
+     "widget": "empty"
+    },
+    {
+     "widget": "empty"
+    },
+    {
+     "param": "B1 Type",
+     "widget": "switch"
+    },
+    {
+     "param": "B1 Freq",
+     "widget": "knob"
+    },
+    {
+     "param": "B1 Gain",
+     "widget": "knob"
+    },
+    {
+     "param": "B1 Q",
+     "widget": "knob"
+    },
+    {
+     "param": "B2 Type",
+     "widget": "switch"
+    },
+    {
+     "param": "B2 Freq",
+     "widget": "knob"
+    },
+    {
+     "param": "B2 Gain",
+     "widget": "knob"
+    },
+    {
+     "param": "B2 Q",
+     "widget": "knob"
+    }
+   ]
+  },
+  {
+   "name": "EQ 2",
+   "controls": [
+    {
+     "param": "B3 Type",
+     "widget": "switch"
+    },
+    {
+     "param": "B3 Freq",
+     "widget": "knob"
+    },
+    {
+     "param": "B3 Gain",
+     "widget": "knob"
+    },
+    {
+     "param": "B3 Q",
+     "widget": "knob"
+    },
+    {
+     "param": "B4 Type",
+     "widget": "switch"
+    },
+    {
+     "param": "B4 Freq",
+     "widget": "knob"
+    },
+    {
+     "param": "B4 Gain",
+     "widget": "knob"
+    },
+    {
+     "param": "B4 Q",
+     "widget": "knob"
+    }
+   ]
+  },
+  {
+   "name": "DYN EQ",
+   "controls": [
+    {
+     "param": "Dynamic EQ",
+     "widget": "switch"
+    },
+    {
+     "param": "DEQ Attack",
+     "widget": "knob"
+    },
+    {
+     "param": "DEQ Release",
+     "widget": "knob"
+    },
+    {
+     "widget": "empty"
+    },
+    {
+     "param": "DEQ1 Freq",
+     "widget": "knob"
+    },
+    {
+     "param": "DEQ1 Q",
+     "widget": "knob"
+    },
+    {
+     "param": "DEQ1 Thresh",
+     "widget": "knob"
+    },
+    {
+     "param": "DEQ1 Range",
+     "widget": "knob"
+    },
+    {
+     "param": "DEQ2 Freq",
+     "widget": "knob"
+    },
+    {
+     "param": "DEQ2 Q",
+     "widget": "knob"
+    },
+    {
+     "param": "DEQ2 Thresh",
+     "widget": "knob"
+    },
+    {
+     "param": "DEQ2 Range",
+     "widget": "knob"
+    }
+   ]
+  },
+  {
+   "name": "DE-ESS",
+   "controls": [
+    {
+     "param": "De-Esser",
+     "widget": "switch"
+    },
+    {
+     "param": "Ess Listen",
+     "widget": "switch"
+    },
+    {
+     "param": "Ess Attack",
+     "widget": "knob"
+    },
+    {
+     "param": "Ess Release",
+     "widget": "knob"
+    },
+    {
+     "param": "Lo Ess Freq",
+     "widget": "knob"
+    },
+    {
+     "param": "Lo Ess Thr",
+     "widget": "knob"
+    },
+    {
+     "param": "Lo Ess Red",
+     "widget": "knob"
+    },
+    {
+     "widget": "empty"
+    },
+    {
+     "param": "Hi Ess Freq",
+     "widget": "knob"
+    },
+    {
+     "param": "Hi Ess Thr",
+     "widget": "knob"
+    },
+    {
+     "param": "Hi Ess Red",
+     "widget": "knob"
+    },
+    {
+     "widget": "empty"
+    }
+   ]
+  },
+  {
+   "name": "HARSH",
+   "controls": [
+    {
+     "param": "De-Harsh",
+     "widget": "switch"
+    },
+    {
+     "param": "Harsh Amt",
+     "widget": "knob"
+    },
+    {
+     "param": "Harsh Focus",
+     "widget": "knob"
+    },
+    {
+     "param": "Harsh Sens",
+     "widget": "knob"
+    },
+    {
+     "param": "Harsh Speed",
+     "widget": "knob"
+    },
+    {
+     "widget": "empty"
+    },
+    {
+     "widget": "empty"
+    },
+    {
+     "widget": "empty"
+    }
+   ]
+  },
+  {
+   "name": "COMP",
+   "controls": [
+    {
+     "param": "FET Comp",
+     "widget": "switch"
+    },
+    {
+     "param": "FET Amount",
+     "widget": "knob"
+    },
+    {
+     "param": "FET Ratio",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "FET Mix",
+     "widget": "knob"
+    },
+    {
+     "param": "FET Input",
+     "widget": "knob"
+    },
+    {
+     "param": "FET Output",
+     "widget": "knob"
+    },
+    {
+     "param": "FET Attack",
+     "widget": "knob"
+    },
+    {
+     "param": "FET Release",
+     "widget": "knob"
+    },
+    {
+     "param": "Opto Comp",
+     "widget": "switch"
+    },
+    {
+     "param": "Opto Amount",
+     "widget": "knob"
+    },
+    {
+     "param": "Opto Gain",
+     "widget": "knob"
+    },
+    {
+     "param": "Opto Mix",
+     "widget": "knob"
+    },
+    {
+     "param": "Opto Mode",
+     "widget": "switch"
+    },
+    {
+     "param": "Comp Route",
+     "widget": "switch"
+    },
+    {
+     "widget": "empty"
+    },
+    {
+     "widget": "empty"
+    }
+   ]
+  },
+  {
+   "name": "COLOUR",
+   "controls": [
+    {
+     "param": "Saturation",
+     "widget": "switch"
+    },
+    {
+     "param": "Sat Type",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Drive",
+     "widget": "knob"
+    },
+    {
+     "param": "Sat Mix",
+     "widget": "knob"
+    },
+    {
+     "param": "Sat Tone",
+     "widget": "knob"
+    },
+    {
+     "param": "Harmonics",
+     "widget": "knob"
+    },
+    {
+     "param": "Sat AutoGn",
+     "widget": "switch"
+    },
+    {
+     "widget": "empty"
+    },
+    {
+     "param": "Parallel",
+     "widget": "switch"
+    },
+    {
+     "param": "Par Blend",
+     "widget": "knob"
+    },
+    {
+     "param": "Par Crush",
+     "widget": "knob"
+    },
+    {
+     "param": "Par Drive",
+     "widget": "knob"
+    },
+    {
+     "param": "Par Tone",
+     "widget": "switch"
+    },
+    {
+     "widget": "empty"
+    },
+    {
+     "widget": "empty"
+    },
+    {
+     "widget": "empty"
+    }
+   ]
+  },
+  {
+   "name": "BODY",
+   "controls": [
+    {
+     "param": "Body Shaper",
+     "widget": "switch"
+    },
+    {
+     "param": "Thickness",
+     "widget": "knob"
+    },
+    {
+     "param": "Chest",
+     "widget": "knob"
+    },
+    {
+     "param": "Warmth",
+     "widget": "knob"
+    },
+    {
+     "param": "Presence",
+     "widget": "knob"
+    },
+    {
+     "param": "Air",
+     "widget": "knob"
+    },
+    {
+     "param": "Clarity",
+     "widget": "knob"
+    },
+    {
+     "param": "Brightness",
+     "widget": "knob"
+    },
+    {
+     "param": "Density",
+     "widget": "knob"
+    }
+   ]
+  },
+  {
+   "name": "RIDER",
+   "controls": [
+    {
+     "param": "Vocal Rider",
+     "widget": "switch"
+    },
+    {
+     "param": "Rider Mode",
+     "widget": "switch"
+    },
+    {
+     "param": "Rider Tgt",
+     "widget": "knob"
+    },
+    {
+     "param": "Rider Range",
+     "widget": "knob"
+    },
+    {
+     "param": "Rider Sense",
+     "widget": "knob"
+    },
+    {
+     "param": "Rider Speed",
+     "widget": "knob"
+    },
+    {
+     "param": "Rider Gain",
+     "widget": "knob"
+    },
+    {
+     "widget": "empty"
+    }
+   ]
+  },
+  {
+   "name": "DELAY",
+   "controls": [
+    {
+     "param": "Delay",
+     "widget": "switch"
+    },
+    {
+     "param": "Delay Mode",
+     "widget": "switch"
+    },
+    {
+     "param": "Delay Sync",
+     "widget": "switch"
+    },
+    {
+     "param": "Delay Mix",
+     "widget": "knob"
+    },
+    {
+     "param": "Delay Time",
+     "widget": "knob",
+     "visibleWhen": {
+      "param": "Delay Sync",
+      "index": 0
+     }
+    },
+    {
+     "param": "Delay Div",
+     "widget": "knob",
+     "overlay": "menu",
+     "visibleWhen": {
+      "param": "Delay Sync",
+      "index": 1
+     }
+    },
+    {
+     "param": "Feedback",
+     "widget": "knob"
+    },
+    {
+     "param": "Delay Width",
+     "widget": "knob"
+    },
+    {
+     "param": "Delay LoCut",
+     "widget": "knob"
+    },
+    {
+     "param": "Delay HiCut",
+     "widget": "knob"
+    },
+    {
+     "param": "Delay Duck",
+     "widget": "knob"
+    },
+    {
+     "param": "Delay Wow",
+     "widget": "knob"
+    }
+   ]
+  },
+  {
+   "name": "REVERB",
+   "controls": [
+    {
+     "param": "Reverb",
+     "widget": "switch"
+    },
+    {
+     "param": "Reverb Type",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Reverb Mix",
+     "widget": "knob"
+    },
+    {
+     "param": "Decay",
+     "widget": "knob"
+    },
+    {
+     "param": "Pre-Delay",
+     "widget": "knob"
+    },
+    {
+     "param": "Damping",
+     "widget": "knob"
+    },
+    {
+     "param": "Rev Width",
+     "widget": "knob"
+    },
+    {
+     "param": "Shimmer",
+     "widget": "knob"
+    },
+    {
+     "param": "Rev LoCut",
+     "widget": "knob"
+    },
+    {
+     "param": "Rev HiCut",
+     "widget": "knob"
+    },
+    {
+     "param": "Reverb Duck",
+     "widget": "knob"
+    },
+    {
+     "widget": "empty"
+    }
+   ]
+  },
+  {
+   "name": "SPACE",
+   "controls": [
+    {
+     "param": "Smart Duck",
+     "widget": "switch"
+    },
+    {
+     "param": "Duck Mode",
+     "widget": "switch"
+    },
+    {
+     "param": "Duck Amount",
+     "widget": "knob"
+    },
+    {
+     "param": "Duck Thresh",
+     "widget": "knob"
+    },
+    {
+     "param": "Duck Sense",
+     "widget": "knob"
+    },
+    {
+     "param": "Duck Rel",
+     "widget": "knob"
+    },
+    {
+     "widget": "empty"
+    },
+    {
+     "widget": "empty"
+    },
+    {
+     "param": "Stereo",
+     "widget": "switch"
+    },
+    {
+     "param": "Width",
+     "widget": "knob"
+    },
+    {
+     "param": "Spread",
+     "widget": "knob"
+    },
+    {
+     "param": "Mono Check",
+     "widget": "switch"
+    },
+    {
+     "param": "Mono Below",
+     "widget": "knob"
+    },
+    {
+     "param": "Centre Lock",
+     "widget": "knob"
+    },
+    {
+     "param": "Mid Gain",
+     "widget": "knob"
+    },
+    {
+     "param": "Side Gain",
+     "widget": "knob"
+    }
+   ]
+  },
+  {
+   "name": "OUTPUT",
+   "controls": [
+    {
+     "param": "Limiter",
+     "widget": "switch"
+    },
+    {
+     "param": "Ceiling",
+     "widget": "knob"
+    },
+    {
+     "param": "Lim Release",
+     "widget": "knob"
+    },
+    {
+     "param": "Output Gain",
+     "widget": "knob"
+    },
+    {
+     "param": "Mode",
+     "widget": "switch"
+    },
+    {
+     "param": "Oversample",
+     "widget": "switch"
+    },
+    {
+     "param": "Chain Order",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Gain Match",
+     "widget": "switch"
+    },
+    {
+     "param": "Bypass",
+     "widget": "switch"
+    },
+    {
+     "param": "Dry/Wet",
+     "widget": "knob"
+    },
+    {
+     "param": "Vocal Amt",
+     "widget": "knob"
+    },
+    {
+     "param": "Input Gain",
+     "widget": "knob"
+    }
+   ]
+  }
+ ]
+}
