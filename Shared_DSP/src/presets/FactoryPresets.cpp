@@ -58,7 +58,7 @@ constexpr IdValue kP49[] = { { indexOf("global.mode"), 0.0f }, { indexOf("fet.am
 constexpr IdValue kP50[] = { { indexOf("global.mode"), 0.0f }, { indexOf("pitch.enable"), 1.0f }, { indexOf("pitch.character"), 2.0f }, { indexOf("fet.amount"), 40.0f }, { indexOf("rev.enable"), 1.0f }, { indexOf("rev.mix"), 12.0f } };
 constexpr IdValue kP51[] = { { indexOf("sat.enable"), 0.0f }, { indexOf("fet.amount"), 25.0f }, { indexOf("opto.amount"), 25.0f }, { indexOf("global.outputGain"), -1.0f } };
 constexpr IdValue kP52[] = { { indexOf("morph.enable"), 1.0f }, { indexOf("morph.angle"), 45.0f }, { indexOf("morph.depth"), 70.0f }, { indexOf("global.outputGain"), -1.0f } };
-constexpr IdValue kP53[] = { { indexOf("morph.enable"), 1.0f }, { indexOf("morph.angle"), 180.0f }, { indexOf("morph.depth"), 60.0f }, { indexOf("eq.b4Gain"), 2.0f } };
+constexpr IdValue kP53[] = { { indexOf("morph.enable"), 1.0f }, { indexOf("morph.angle"), 150.0f }, { indexOf("morph.depth"), 60.0f }, { indexOf("eq.b4Gain"), 2.0f } };
 constexpr IdValue kP54[] = { { indexOf("morph.enable"), 1.0f }, { indexOf("morph.angle"), 270.0f }, { indexOf("morph.depth"), 75.0f }, { indexOf("global.outputGain"), 1.5f } };
 } // namespace
 
@@ -116,7 +116,7 @@ extern const RawPreset kFactory[] = {
     { "Tracking Tuned", "Tracking", "Low-latency monitoring with fast tuning so singers hear the effect.", kP50, int(sizeof(kP50) / sizeof(kP50[0])) },
     { "Clean Start", "Basics", "Neutral starting point: filtering, de-essing and gentle compression only.", kP51, int(sizeof(kP51) / sizeof(kP51[0])) },
     { "Warm And Thick", "Basics", "Uses the Morph Wheel between Warm and Thick.", kP52, int(sizeof(kP52) / sizeof(kP52[0])) },
-    { "Airy And Modern", "Basics", "Uses the Morph Wheel between Airy and Modern.", kP53, int(sizeof(kP53) / sizeof(kP53[0])) },
+    { "Airy Lift", "Basics", "Uses the Morph Wheel at Airy: lifted air with more reverb and delay.", kP53, int(sizeof(kP53) / sizeof(kP53[0])) },
     { "Intimate Close", "Basics", "Uses the Morph Wheel at Intimate: dry, close and dense.", kP54, int(sizeof(kP54) / sizeof(kP54[0])) },
 };
 extern const int kFactoryCount = int(sizeof(kFactory) / sizeof(kFactory[0]));
