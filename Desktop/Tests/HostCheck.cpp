@@ -66,7 +66,13 @@ int main(int argc, char** argv) {
         if (srInt == 48000) {
             std::printf("instance: %d parameters, %d programs, editor %d\n", p->getParameters().size(),
                         p->getNumPrograms(), int(p->hasEditor()));
-            CHECK(p->getParameters().size() == 176);
+            int own = 0;   // Lyricore's parameters; the host adds its own Bypass / Program parameters
+            for (auto* prm : p->getParameters()) {
+                const auto n = prm->getName(64);
+                own += !(n.equalsIgnoreCase("Bypass") || n.containsIgnoreCase("program"));
+            }
+            std::printf("  %d Lyricore parameters (+%d added by the host)\n", own, p->getParameters().size() - own);
+            CHECK(own == 176);
             CHECK(p->getNumPrograms() == 55);
             CHECK(p->hasEditor());
         }
@@ -82,7 +88,11 @@ int main(int argc, char** argv) {
         CHECK(p->getLatencySamples() > 0);
         if (srInt == 48000) {
             // automation of every parameter, random values, while processing
-            auto params = p->getParameters();
+            juce::Array<juce::AudioProcessorParameter*> params;
+            for (auto* prm : p->getParameters()) {
+                const auto n = prm->getName(64);
+                if (!(n.equalsIgnoreCase("Bypass") || n.containsIgnoreCase("program"))) params.add(prm);
+            }
             for (int round = 0; round < 3; ++round) {
                 for (auto* prm : params) prm->setValueNotifyingHost(rng.nextFloat());
                 CHECK(processSome(*p, sr, 512, 20, rng));
@@ -99,7 +109,11 @@ int main(int argc, char** argv) {
             processSome(*p, sr, 512, 10, rng);
             juce::MessageManager::getInstance()->runDispatchLoopUntil(200);
             int mismatches = 0;
-            for (int i = 0; i < params.size(); ++i) mismatches += std::abs(params[i]->getValue() - before[size_t(i)]) > 1e-4f;
+            for (int i = 0; i < params.size(); ++i)
+                if (std::abs(params[i]->getValue() - before[size_t(i)]) > 1e-4f) {
+                    if (mismatches < 5) std::printf("    differs: %s\n", params[i]->getName(64).toRawUTF8());
+                    ++mismatches;
+                }
             std::printf("  state round trip: %d of %d parameters differ (state %zu bytes)\n", mismatches, params.size(), state.getSize());
             CHECK(mismatches == 0);
             CHECK(p->getProgramName(9).isNotEmpty());

@@ -40,7 +40,7 @@ LyricoreParameter::LyricoreParameter(ParameterState& state, ParamId id)
         [id](float, float, float v) { return toNormalised(kParams[id], v); },
         [id](float, float, float v) { return clampPlain(kParams[id], v); });
     if (d.isDiscrete()) range_.interval = 1.f;
-    lastNotified_ = getValue();
+    lastNotified_.store(getValue());
 }
 
 float LyricoreParameter::getValue() const { return toNormalised(def(), state_.get(id_)); }
@@ -49,12 +49,15 @@ void LyricoreParameter::setValue(float n) {
     const float plain = fromNormalised(def(), juce::jlimit(0.f, 1.f, n));
     if (restoring().load()) state_.setQuiet(id_, plain);
     else state_.set(id_, plain);
+    // the host made this change and holds exactly n (unsnapped for steps): remember it, so any later difference
+    // (a restore, a preset, snapping a step parameter) is reported back to the host
+    lastNotified_.store(n, std::memory_order_relaxed);
 }
 
 bool LyricoreParameter::syncFromState() {
     const float now = getValue();
-    if (std::abs(now - lastNotified_) < 1e-6f) return false;
-    lastNotified_ = now;
+    if (std::abs(now - lastNotified_.load(std::memory_order_relaxed)) < 1e-6f) return false;
+    lastNotified_.store(now, std::memory_order_relaxed);
     sendValueChangedMessageToListeners(now);
     return true;
 }

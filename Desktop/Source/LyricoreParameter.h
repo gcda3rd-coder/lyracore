@@ -7,6 +7,8 @@
 // parameter's units and display text.
 #pragma once
 
+#include <atomic>
+
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include "lyricore/params/ParameterState.h"
@@ -46,7 +48,7 @@ private:
     params::ParameterState& state_;
     const params::ParamId id_;
     juce::NormalisableRange<float> range_;
-    float lastNotified_ = 0.f;   // message thread only
+    std::atomic<float> lastNotified_ { 0.f };   // the value the host last knew (host writes record it too)
 };
 
 } // namespace lyricore::desktop
