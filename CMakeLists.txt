@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Lyricore Vocal Suite - Copyright (C) 2026 the Lyricore authors (see AUTHORS).
 cmake_minimum_required(VERSION 3.22)
-project(LyricoreVocalSuite VERSION 0.1.0 LANGUAGES CXX)
+project(LyricoreVocalSuite VERSION 0.1.0 LANGUAGES C CXX)
 
 # C++17 everywhere: the Akai MPC Plugin SDK compiles with -std=c++17, and the shared code
 # must build unchanged for both editions.
@@ -11,7 +11,11 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(LYRICORE_BUILD_TESTS   "Build unit tests" ON)
 option(LYRICORE_BUILD_TOOLS   "Build developer tools (parameter export)" ON)
-option(LYRICORE_BUILD_DESKTOP "Build the JUCE desktop edition (Phase 6)" OFF)
+option(LYRICORE_BUILD_DESKTOP "Build the JUCE desktop edition (VST3 / AU / Standalone)" OFF)
+set(LYRICORE_JUCE_DIR "" CACHE PATH "Local JUCE 9 checkout (empty = download JUCE 9.0.7)")
+if(LYRICORE_BUILD_DESKTOP)
+    set(CMAKE_POSITION_INDEPENDENT_CODE ON)   # the shared DSP goes into plugin shared libraries
+endif()
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
@@ -73,5 +77,5 @@ if(LYRICORE_BUILD_TESTS)
 endif()
 
 if(LYRICORE_BUILD_DESKTOP)
-    message(FATAL_ERROR "The desktop edition is added in Phase 6 (see Documentation/ROADMAP.md).")
+    add_subdirectory(Desktop)
 endif()

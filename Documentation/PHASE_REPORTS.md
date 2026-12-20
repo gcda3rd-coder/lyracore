@@ -288,3 +288,20 @@ Tools/render.cpp, CMakeLists.txt, Build_Scripts/build_and_test.sh, .github/workf
 
 ### Next step: Phase 6, desktop interface
 JUCE VST3 / AU / Standalone wrapper and the full interface (pages, meters, Morph Wheel, preset browser).
+
+## Phase 6 — Desktop interface (paused, 2026-12-19, at the owner's request)
+
+State when paused (branch `phase-6-wip`):
+* JUCE 9.0.7 (AGPLv3 option) desktop edition builds on Linux: VST3 and Standalone. AU is configured for macOS.
+* Processor: 176 host parameters backed by the engine's ParameterState, grouped like the plugin; latency
+  reported to the host; MIDI notes to the MIDI guide; session save/restore with quiet restores; 55 presets as
+  host programs; host bypass = the plugin's Bypass.
+* Interface: Main page (Morph Wheel, pitch readout, main controls), seven pages generated from the parameter
+  definitions, meters, preset browser with "(edited)".
+* Tests: lyricore_plugin_tests 386 checks pass (including the editor under xvfb, 8 page snapshots).
+  lyricore_host_check loads the built VST3 through JUCE's VST3 host: scan, 44.1/48/96 kHz, block sizes
+  1-4096, automation, editor, two instances all pass.
+* Open items: (1) the host sees 177 parameters (176 + the VST3 program-change parameter JUCE adds); the
+  check expects 176 and the state round-trip check counts that parameter - decide and adjust the test.
+  (2) pluginval was not run (blocked in the build environment); run it before release.
+  (3) macOS AU and Windows VST3 builds still to be made on those systems.

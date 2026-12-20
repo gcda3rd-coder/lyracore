@@ -50,7 +50,7 @@ public:
     }
     void setNormalised(ParamId p, float n) noexcept { set(p, fromNormalised(kParams[p], n)); }
 
-    float get(ParamId p) const noexcept { return values_[p].load(std::memory_order_relaxed); }
+    float get(ParamId p) const noexcept { return values_[size_t(p)].load(std::memory_order_relaxed); }
     float getNormalised(ParamId p) const noexcept { return toNormalised(kParams[p], get(p)); }
     int   getInt(ParamId p) const noexcept { return static_cast<int>(get(p) + 0.5f); }
     bool  getBool(ParamId p) const noexcept { return get(p) >= 0.5f; }
@@ -59,7 +59,7 @@ public:
     template <typename Fn>
     void forEachChange(Fn&& fn) noexcept {
         for (int w = 0; w < kWords; ++w) {
-            uint32_t bits = dirty_[w].exchange(0u, std::memory_order_acquire);
+            uint32_t bits = dirty_[size_t(w)].exchange(0u, std::memory_order_acquire);
             while (bits) {
                 const int b = lowestBit(bits);
                 bits &= bits - 1u;
@@ -71,7 +71,7 @@ public:
 
     bool hasPendingChanges() const noexcept {
         for (int w = 0; w < kWords; ++w)
-            if (dirty_[w].load(std::memory_order_relaxed)) return true;
+            if (dirty_[size_t(w)].load(std::memory_order_relaxed)) return true;
         return false;
     }
 
@@ -80,8 +80,8 @@ private:
     std::atomic<uint32_t> quiet_[kWords] {};
 
     void store(ParamId p, float plain) noexcept {   // the quiet mark is written first, then the value
-        values_[p].store(clampPlain(kParams[p], plain), std::memory_order_relaxed);
-        dirty_[p >> 5].fetch_or(1u << (p & 31), std::memory_order_release);
+        values_[size_t(p)].store(clampPlain(kParams[p], plain), std::memory_order_relaxed);
+        dirty_[size_t(p >> 5)].fetch_or(1u << (p & 31), std::memory_order_release);
     }
 
     static int lowestBit(uint32_t v) noexcept {
