@@ -217,8 +217,9 @@ void LyricoreEditor::resized() {
     latency_.setBounds(head.removeFromRight(120));
     gainMatch_->setBounds(head.removeFromRight(120));
     bypass_->setBounds(head.removeFromRight(96));
-    oversample_->setBounds(head.removeFromRight(110).withTrimmedTop(-12));
-    mode_->setBounds(head.removeFromRight(110).withTrimmedTop(-12));
+    // Labelled drop-downs use the full header height so their labels are not clipped.
+    oversample_->setBounds(head.removeFromRight(110).withY(3).withHeight(46));
+    mode_->setBounds(head.removeFromRight(110).withY(3).withHeight(46));
     r.reduce(8, 8);
     meters_.setBounds(r.removeFromRight(170));
     r.removeFromRight(8);

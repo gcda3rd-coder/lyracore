@@ -289,19 +289,40 @@ Tools/render.cpp, CMakeLists.txt, Build_Scripts/build_and_test.sh, .github/workf
 ### Next step: Phase 6, desktop interface
 JUCE VST3 / AU / Standalone wrapper and the full interface (pages, meters, Morph Wheel, preset browser).
 
-## Phase 6 — Desktop interface (paused, 2026-12-19, at the owner's request)
+## Phase 6 — Desktop interface (complete, 2026-12-20)
 
-State when paused (branch `phase-6-wip`):
-* JUCE 9.0.7 (AGPLv3 option) desktop edition builds on Linux: VST3 and Standalone. AU is configured for macOS.
-* Processor: 176 host parameters backed by the engine's ParameterState, grouped like the plugin; latency
-  reported to the host; MIDI notes to the MIDI guide; session save/restore with quiet restores; 55 presets as
-  host programs; host bypass = the plugin's Bypass.
-* Interface: Main page (Morph Wheel, pitch readout, main controls), seven pages generated from the parameter
-  definitions, meters, preset browser with "(edited)".
-* Tests: lyricore_plugin_tests 386 checks pass (including the editor under xvfb, 8 page snapshots).
-  lyricore_host_check loads the built VST3 through JUCE's VST3 host: scan, 44.1/48/96 kHz, block sizes
-  1-4096, automation, editor, two instances all pass.
-* Open items: (1) the host sees 177 parameters (176 + the VST3 program-change parameter JUCE adds); the
-  check expects 176 and the state round-trip check counts that parameter - decide and adjust the test.
-  (2) pluginval was not run (blocked in the build environment); run it before release.
-  (3) macOS AU and Windows VST3 builds still to be made on those systems.
+Resumed at the owner's request on 2026-12-20 after a pause.
+
+### What was built
+* **JUCE desktop edition** (JUCE 9.0.7 under its AGPLv3 option), `Desktop/`. It builds on Linux as VST3 and Standalone; AU is configured for macOS.
+* **Processor.**
+  * 176 host parameters, backed by the engine's ParameterState and grouped like the plugin.
+  * Latency is reported to the host. MIDI notes drive the MIDI guide.
+  * Session save/restore uses quiet restores.
+  * The 55 presets are exposed as host programs.
+  * Host bypass is the plugin's own Bypass, so gain matching and latency are kept.
+* **Interface.**
+  * Main page: Morph Wheel, pitch readout and the main controls.
+  * Seven pages generated from the parameter definitions: Pitch, Clean-up, EQ & De-ess, Dynamics, Colour, Space, Output.
+  * Meters: input/output, GR for FET, opto, de-esser and limiter, Auto Input and Rider.
+  * Preset browser that shows "(edited)".
+  * Header with Mode, Oversample, Bypass, Gain Match and latency.
+* Screenshots of all eight pages are in `Documentation/screenshots/`.
+
+### Fixed on resuming
+* The host sees 177 parameters, because JUCE adds the VST3 program-change parameter. The host check now excludes parameters the host adds, and the state round trip is exact.
+* The labels for the Mode and Oversample drop-downs were clipped at the top of the window. They now use the full header height.
+* Compiler warnings about hidden double-precision `processBlock` overloads are fixed.
+
+### What was tested
+| Suite | Result |
+|---|---|
+| Core (`lyricore_tests`) | 73 tests, 0 failed |
+| Plugin (`lyricore_plugin_tests`, editor under xvfb) | 386 checks, 0 failed |
+| Host check: built VST3 loaded through JUCE's VST3 host. Covers scan, 44.1/48/96 kHz, block sizes 1-4096, automation, editor, two instances, state round trip | 45 checks, 0 failed |
+
+### Remaining problems
+1. pluginval has not been run. Running the downloaded validator was blocked in this build environment, so it is a release step (Phase 10) on a Windows or macOS machine.
+2. The macOS AU and Windows VST3 binaries are not built yet. They need those systems or CI (Phase 9).
+
+### Next step: Phase 7, MPC interface
