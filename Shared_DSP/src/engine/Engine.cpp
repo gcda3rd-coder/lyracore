@@ -134,6 +134,8 @@ void Engine::prepare(double sampleRate, int maxBlockSize) {
 
     // Pick up the current parameter values without smoothing.
     state_.forEachChange([](ParamId, float) {});
+    lastCharacter_ = state_.getInt(params::PitchCharacter);   // the current character is taken as already applied
+    (void)state_.takeQuiet(params::PitchCharacter);
     for (int p = 0; p < kNumParams; ++p) {
         const ParamId id = static_cast<ParamId>(p);
         cache_.v[p] = state_.get(id);
@@ -260,8 +262,15 @@ void Engine::drainParameterChanges() noexcept {
         if (p == Mode || p == Oversample || p == ChainOrder || p == NrEnable || p == DrvEnable ||
             p == PitchEnable || p == FmtEnable || p == MorphEnable) { requestGlobalChange(); return; }
         if (p == PitchCharacter) {
-            // A vocal character writes its settings into the pitch controls (lock-free; the host sees the
-            // new values like any other parameter change, and the user can edit them afterwards).
+            // Choosing a vocal character writes its settings into the pitch controls (lock-free; the host
+            // sees the new values like any other change, and the user can edit them afterwards). Restoring
+            // a session or loading a preset sets the character quietly, and re-sending the same character
+            // writes nothing, so saved settings are never overwritten.
+            const int c = int(v + 0.5f);
+            const bool quiet = state_.takeQuiet(p);
+            const bool changed = c != lastCharacter_;
+            lastCharacter_ = c;
+            if (quiet || !changed) return;
             const auto& ch = modules::characterProfile(int(v + 0.5f));
             state_.set(PitchSpeed, ch.speed);
             state_.set(PitchHumanize, ch.humanize);

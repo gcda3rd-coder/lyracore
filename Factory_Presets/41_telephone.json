@@ -1,0 +1,18 @@
+{
+  "name": "Telephone",
+  "category": "Vintage",
+  "description": "Small-speaker phone sound.",
+  "values": {
+    "eq.hpfFreq": 450,
+    "eq.lpfFreq": 3400,
+    "eq.hpfSlope": "48 dB",
+    "eq.lpfSlope": "48 dB",
+    "eq.b3Freq": 1500,
+    "eq.b3Gain": 5,
+    "sat.type": "SoftClip",
+    "sat.drive": 12,
+    "body.enable": 0,
+    "global.outputGain": 1.5
+  },
+  "order": 41
+}

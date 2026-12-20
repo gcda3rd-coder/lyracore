@@ -1,0 +1,23 @@
+{
+  "name": "Vintage 60s",
+  "category": "Vintage",
+  "description": "Narrow band, tube drive and a spring-like chamber.",
+  "values": {
+    "eq.hpfFreq": 150,
+    "eq.lpfFreq": 9000,
+    "sat.type": "Tube",
+    "sat.drive": 10,
+    "body.warmth": 40,
+    "rev.enable": 1,
+    "rev.type": "Vintage",
+    "rev.mix": 18,
+    "dly.enable": 1,
+    "dly.mode": "Slap",
+    "dly.sync": 0,
+    "dly.time": 140,
+    "dly.wow": 30,
+    "dly.mix": 12,
+    "global.outputGain": -0.5
+  },
+  "order": 39
+}

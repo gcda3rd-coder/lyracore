@@ -1,0 +1,21 @@
+{
+  "name": "Pop Ballad",
+  "category": "Pop",
+  "description": "Open and emotional: gentle compression and a long hall.",
+  "values": {
+    "pitch.enable": 1,
+    "pitch.character": "Natural",
+    "opto.amount": 45,
+    "fet.amount": 25,
+    "body.air": 35,
+    "body.warmth": 20,
+    "rev.enable": 1,
+    "rev.type": "Hall",
+    "rev.decay": 3.5,
+    "rev.mix": 22,
+    "rev.predelay": 50,
+    "rider.enable": 1,
+    "global.outputGain": -4.5
+  },
+  "order": 21
+}

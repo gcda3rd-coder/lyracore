@@ -1,0 +1,21 @@
+{
+  "name": "Pluggnb",
+  "category": "Melodic",
+  "description": "Smooth, airy tuned vocal for soft melodic beats.",
+  "values": {
+    "pitch.enable": 1,
+    "pitch.character": "R&B",
+    "eq.b4Gain": 5,
+    "eq.b3Gain": -1,
+    "body.air": 55,
+    "body.warmth": 20,
+    "sat.type": "Exciter",
+    "sat.drive": 3,
+    "sat.harmonics": 40,
+    "rev.enable": 1,
+    "rev.type": "Plate",
+    "rev.mix": 18,
+    "global.outputGain": -0.5
+  },
+  "order": 14
+}

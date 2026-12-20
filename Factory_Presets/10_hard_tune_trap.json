@@ -1,0 +1,22 @@
+{
+  "name": "Hard Tune Trap",
+  "category": "Melodic",
+  "description": "The classic stepped hard-tune effect with bright, wide ambience.",
+  "values": {
+    "pitch.enable": 1,
+    "pitch.character": "Hard Tune",
+    "eq.b4Gain": 4.5,
+    "fet.amount": 55,
+    "body.air": 50,
+    "body.presence": 30,
+    "rev.enable": 1,
+    "rev.type": "Plate",
+    "rev.mix": 18,
+    "dly.enable": 1,
+    "dly.mode": "PingPong",
+    "dly.division": "1/8D",
+    "dly.mix": 15,
+    "global.outputGain": 1.0
+  },
+  "order": 10
+}

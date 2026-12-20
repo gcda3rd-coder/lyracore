@@ -1,0 +1,21 @@
+{
+  "name": "Lo-Fi Bedroom",
+  "category": "Vintage",
+  "description": "Dusty, dark and wobbly for lo-fi beats.",
+  "values": {
+    "eq.lpfFreq": 7000,
+    "eq.hpfFreq": 200,
+    "sat.type": "Tape",
+    "sat.drive": 12,
+    "sat.tone": -40,
+    "dly.enable": 1,
+    "dly.wow": 55,
+    "dly.division": "1/4",
+    "dly.mix": 15,
+    "rev.enable": 1,
+    "rev.type": "Room",
+    "rev.mix": 14,
+    "global.outputGain": 0.5
+  },
+  "order": 40
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Chipmunk",
+  "category": "FX",
+  "description": "High, small and bright: pitch up with formants following.",
+  "values": {
+    "pitch.enable": 1,
+    "pitch.character": "Pop",
+    "pitch.transpose": 7,
+    "pitch.formantKeep": 0,
+    "eq.b1Gain": -3
+  },
+  "order": 45
+}

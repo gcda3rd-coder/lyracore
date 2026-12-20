@@ -1,0 +1,21 @@
+{
+  "name": "Grunge Scream",
+  "category": "Rock",
+  "description": "Heavy drive and crushed parallel compression.",
+  "values": {
+    "fet.amount": 75,
+    "fet.ratio": "All",
+    "sat.type": "SoftClip",
+    "sat.drive": 16,
+    "par.enable": 1,
+    "par.blend": 40,
+    "par.crush": 85,
+    "par.drive": 12,
+    "eq.b3Freq": 2000,
+    "eq.b3Gain": 3,
+    "dh.enable": 1,
+    "dh.amount": 40,
+    "global.outputGain": 2.5
+  },
+  "order": 26
+}

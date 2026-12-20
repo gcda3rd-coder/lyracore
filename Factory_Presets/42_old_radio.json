@@ -1,0 +1,14 @@
+{
+  "name": "Old Radio",
+  "category": "Vintage",
+  "description": "AM-radio midrange with crunch.",
+  "values": {
+    "morph.enable": 1,
+    "morph.angle": 300,
+    "morph.depth": 90,
+    "sat.type": "Analog",
+    "sat.drive": 10,
+    "global.outputGain": 2.0
+  },
+  "order": 42
+}

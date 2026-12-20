@@ -1,0 +1,25 @@
+{
+  "name": "Hard Hitting Rap",
+  "category": "Rap",
+  "description": "Aggressive, dense and loud: heavy compression and drive for hard beats.",
+  "values": {
+    "eq.b2Gain": -3,
+    "eq.b2Freq": 400,
+    "eq.b3Freq": 2800,
+    "eq.b3Gain": 3,
+    "fet.amount": 65,
+    "fet.ratio": "8:1",
+    "opto.amount": 45,
+    "sat.type": "Console",
+    "sat.drive": 9,
+    "body.density": 40,
+    "body.chest": 25,
+    "par.enable": 1,
+    "par.blend": 35,
+    "par.crush": 75,
+    "dh.enable": 1,
+    "dh.amount": 35,
+    "global.outputGain": -0.5
+  },
+  "order": 2
+}

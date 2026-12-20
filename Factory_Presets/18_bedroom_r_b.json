@@ -1,0 +1,21 @@
+{
+  "name": "Bedroom R&B",
+  "category": "R&B",
+  "description": "Intimate and close, cleaned up for home recordings.",
+  "values": {
+    "nr.enable": 1,
+    "nr.amount": 35,
+    "eq.b4Gain": 3,
+    "opto.amount": 45,
+    "body.air": 35,
+    "body.clarity": 20,
+    "rev.enable": 1,
+    "rev.type": "Room",
+    "rev.decay": 0.9,
+    "rev.mix": 10,
+    "pitch.enable": 1,
+    "pitch.character": "R&B",
+    "global.outputGain": 1.5
+  },
+  "order": 18
+}

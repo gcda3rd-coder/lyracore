@@ -1,0 +1,19 @@
+{
+  "name": "Room Rescue",
+  "category": "Voice",
+  "description": "For untreated rooms: de-reverb, noise and room reduction with light processing.",
+  "values": {
+    "nr.enable": 1,
+    "nr.amount": 55,
+    "nr.room": 50,
+    "drv.enable": 1,
+    "drv.amount": 55,
+    "eq.b2Freq": 300,
+    "eq.b2Gain": -2,
+    "fet.amount": 30,
+    "opto.amount": 35,
+    "rider.enable": 1,
+    "global.outputGain": -4.5
+  },
+  "order": 37
+}

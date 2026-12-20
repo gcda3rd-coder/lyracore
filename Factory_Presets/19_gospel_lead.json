@@ -1,0 +1,21 @@
+{
+  "name": "Gospel Lead",
+  "category": "R&B",
+  "description": "Powerful and open: controlled peaks, chest and a big hall.",
+  "values": {
+    "eq.b1Freq": 150,
+    "eq.b1Gain": 1.5,
+    "fet.amount": 45,
+    "opto.amount": 50,
+    "body.chest": 30,
+    "body.presence": 30,
+    "rev.enable": 1,
+    "rev.type": "Hall",
+    "rev.decay": 2.8,
+    "rev.mix": 20,
+    "rider.enable": 1,
+    "rider.range": 8,
+    "global.outputGain": -4.5
+  },
+  "order": 19
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Deep Monster",
+  "category": "FX",
+  "description": "Formants dropped low: giant, dark character.",
+  "values": {
+    "fmt.enable": 1,
+    "fmt.shift": -7,
+    "pitch.enable": 1,
+    "pitch.character": "Deep Vocal",
+    "pitch.transpose": -5,
+    "eq.b1Gain": 3,
+    "rev.enable": 1,
+    "rev.type": "Hall",
+    "rev.mix": 15
+  },
+  "order": 44
+}

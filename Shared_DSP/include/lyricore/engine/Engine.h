@@ -102,6 +102,7 @@ public:
     const ParamCache& cache() const noexcept { return cache_; }   // for tests
 
 private:
+    int lastCharacter_ = 0;   // last vocal character whose settings were written
     void drainParameterChanges() noexcept;
     void advanceControl(int n) noexcept;
     void applyGlobalPending() noexcept;

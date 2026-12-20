@@ -13,6 +13,7 @@
 #include "lyricore/dsp/Decibels.h"
 #include "lyricore/engine/Engine.h"
 #include "lyricore/modules/PitchModule.h"
+#include "lyricore/presets/Presets.h"
 
 #include <chrono>
 #include <cmath>
@@ -125,8 +126,14 @@ bool setParam(engine::Engine& e, const std::string& arg) {
 } // namespace
 
 int main(int argc, char** argv) {
+    for (int i = 1; i < argc; ++i)
+        if (std::strcmp(argv[i], "--list-presets") == 0) {
+            for (int k = 0; k < presets::count(); ++k)
+                std::printf("%-24s %-9s %s\n", presets::get(k).name, presets::get(k).category, presets::get(k).description);
+            return 0;
+        }
     if (argc < 3) {
-        std::fprintf(stderr, "usage: %s in.wav out.wav [--start sec] [--length sec] [--block n] [--tempo bpm] [id=value ...]\n", argv[0]);
+        std::fprintf(stderr, "usage: %s in.wav out.wav [--start sec] [--length sec] [--block n] [--tempo bpm] [--preset name] [id=value ...]\n       (--list-presets prints the factory presets; settings after --preset override it)\n", argv[0]);
         return 2;
     }
     Audio in;
@@ -140,6 +147,12 @@ int main(int argc, char** argv) {
         else if (a == "--length" && i + 1 < argc) length = std::atof(argv[++i]);
         else if (a == "--block" && i + 1 < argc) block = std::max(1, std::atoi(argv[++i]));
         else if (a == "--tempo" && i + 1 < argc) tempo = std::atof(argv[++i]);
+        else if (a == "--preset" && i + 1 < argc) {
+            const int pi = presets::find(argv[++i]);
+            if (pi < 0) { std::fprintf(stderr, "unknown preset: %s\n", argv[i]); return 2; }
+            presets::apply(eng->params(), pi);
+        }
+
         else if (!setParam(*eng, a)) return 2;
     }
     const int ch = in.channels;

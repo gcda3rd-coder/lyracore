@@ -1,0 +1,19 @@
+{
+  "name": "ASMR Whisper",
+  "category": "Voice",
+  "description": "Very close and soft: noise removed, air lifted, almost no compression.",
+  "values": {
+    "nr.enable": 1,
+    "nr.amount": 60,
+    "eq.b4Gain": 5,
+    "fet.enable": 0,
+    "opto.amount": 30,
+    "body.air": 60,
+    "dss.lowRange": 10,
+    "dss.highRange": 12,
+    "sat.enable": 0,
+    "rev.enable": 0,
+    "global.outputGain": -2.5
+  },
+  "order": 38
+}

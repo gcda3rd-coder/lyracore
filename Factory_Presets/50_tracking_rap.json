@@ -1,0 +1,16 @@
+{
+  "name": "Tracking Rap",
+  "category": "Tracking",
+  "description": "Low-latency, punchy monitoring for rap takes.",
+  "values": {
+    "global.mode": "Tracking",
+    "fet.amount": 45,
+    "sat.drive": 4,
+    "eq.b4Gain": 2,
+    "dly.enable": 1,
+    "dly.division": "1/8",
+    "dly.mix": 8,
+    "global.outputGain": 0.5
+  },
+  "order": 50
+}

@@ -1,0 +1,21 @@
+{
+  "name": "Afrobeats Lead",
+  "category": "World",
+  "description": "Warm, smooth and bouncy with light tuning and a dotted delay.",
+  "values": {
+    "pitch.enable": 1,
+    "pitch.character": "R&B",
+    "eq.b4Gain": 3,
+    "body.warmth": 30,
+    "body.air": 30,
+    "opto.amount": 40,
+    "dly.enable": 1,
+    "dly.division": "1/8D",
+    "dly.feedback": 30,
+    "dly.mix": 12,
+    "rev.enable": 1,
+    "rev.type": "Plate",
+    "rev.mix": 12
+  },
+  "order": 29
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Tracking Monitor",
+  "category": "Tracking",
+  "description": "Low-latency headphone mix while recording: light, safe processing.",
+  "values": {
+    "global.mode": "Tracking",
+    "fet.amount": 30,
+    "opto.amount": 30,
+    "rev.enable": 1,
+    "rev.mix": 10,
+    "global.outputGain": -1.0
+  },
+  "order": 49
+}

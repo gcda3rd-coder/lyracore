@@ -1,0 +1,20 @@
+{
+  "name": "90s R&B",
+  "category": "R&B",
+  "description": "Rich mids, tape warmth and a lush hall.",
+  "values": {
+    "eq.b2Freq": 600,
+    "eq.b2Gain": 1.5,
+    "eq.b4Gain": 2,
+    "sat.type": "Tape",
+    "sat.drive": 6,
+    "body.warmth": 40,
+    "body.thickness": 25,
+    "opto.amount": 45,
+    "rev.enable": 1,
+    "rev.type": "Hall",
+    "rev.decay": 2.6,
+    "rev.mix": 18
+  },
+  "order": 16
+}

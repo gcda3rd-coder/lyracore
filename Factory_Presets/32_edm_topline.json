@@ -1,0 +1,24 @@
+{
+  "name": "EDM Topline",
+  "category": "World",
+  "description": "Big, bright, wide and drenched for dance drops.",
+  "values": {
+    "pitch.enable": 1,
+    "pitch.character": "Pop",
+    "eq.b4Gain": 5,
+    "body.air": 55,
+    "fet.amount": 55,
+    "opto.amount": 50,
+    "st.width": 150,
+    "rev.enable": 1,
+    "rev.type": "Hall",
+    "rev.decay": 3,
+    "rev.mix": 22,
+    "dly.enable": 1,
+    "dly.mode": "PingPong",
+    "dly.division": "1/4",
+    "dly.mix": 16,
+    "global.outputGain": 3.0
+  },
+  "order": 32
+}

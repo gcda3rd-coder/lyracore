@@ -1,0 +1,20 @@
+{
+  "name": "Cyborg",
+  "category": "FX",
+  "description": "Robotic correction, raised formants and metallic drive.",
+  "values": {
+    "pitch.enable": 1,
+    "pitch.character": "Robotic",
+    "fmt.enable": 1,
+    "fmt.shift": 3,
+    "sat.type": "SoftClip",
+    "sat.drive": 10,
+    "dly.enable": 1,
+    "dly.mode": "Slap",
+    "dly.sync": 0,
+    "dly.time": 30,
+    "dly.feedback": 55,
+    "dly.mix": 20
+  },
+  "order": 47
+}

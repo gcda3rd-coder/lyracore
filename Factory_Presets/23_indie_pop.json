@@ -1,0 +1,22 @@
+{
+  "name": "Indie Pop",
+  "category": "Pop",
+  "description": "Natural, slightly lo-fi and roomy.",
+  "values": {
+    "eq.lpfFreq": 12000,
+    "sat.type": "Tape",
+    "sat.drive": 7,
+    "body.warmth": 30,
+    "rev.enable": 1,
+    "rev.type": "Room",
+    "rev.decay": 1.2,
+    "rev.mix": 16,
+    "dly.enable": 1,
+    "dly.mode": "Slap",
+    "dly.sync": 0,
+    "dly.time": 95,
+    "dly.mix": 10,
+    "global.outputGain": -0.5
+  },
+  "order": 23
+}

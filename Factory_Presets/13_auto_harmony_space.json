@@ -1,0 +1,21 @@
+{
+  "name": "Auto Harmony Space",
+  "category": "Melodic",
+  "description": "Shimmer reverb and long delays for atmospheric melodic hooks.",
+  "values": {
+    "pitch.enable": 1,
+    "pitch.character": "Pop",
+    "rev.enable": 1,
+    "rev.type": "Shimmer",
+    "rev.shimmer": 35,
+    "rev.decay": 4,
+    "rev.mix": 24,
+    "dly.enable": 1,
+    "dly.mode": "PingPong",
+    "dly.division": "1/4",
+    "dly.feedback": 45,
+    "dly.mix": 18,
+    "st.width": 150
+  },
+  "order": 13
+}

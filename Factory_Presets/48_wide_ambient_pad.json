@@ -1,0 +1,19 @@
+{
+  "name": "Wide Ambient Pad",
+  "category": "FX",
+  "description": "Vocal turned into a wide, washed-out pad.",
+  "values": {
+    "rev.enable": 1,
+    "rev.type": "Ambient",
+    "rev.decay": 8,
+    "rev.mix": 50,
+    "rev.duck": 0,
+    "dly.enable": 1,
+    "dly.feedback": 60,
+    "dly.mix": 25,
+    "dly.duck": 0,
+    "st.width": 200,
+    "eq.b4Gain": 3
+  },
+  "order": 48
+}

@@ -1,0 +1,26 @@
+{
+  "name": "Drill Lead",
+  "category": "Rap",
+  "description": "Dark, gritty and close with tight correction and a slap delay.",
+  "values": {
+    "eq.b4Gain": -1.5,
+    "eq.b2Freq": 300,
+    "eq.b2Gain": -2,
+    "eq.b3Freq": 2200,
+    "eq.b3Gain": 2,
+    "fet.amount": 55,
+    "sat.type": "Analog",
+    "sat.drive": 8,
+    "sat.tone": -25,
+    "body.chest": 30,
+    "pitch.enable": 1,
+    "pitch.character": "Melodic Rap",
+    "dly.enable": 1,
+    "dly.mode": "Slap",
+    "dly.sync": 0,
+    "dly.time": 110,
+    "dly.mix": 12,
+    "global.outputGain": 1.0
+  },
+  "order": 4
+}

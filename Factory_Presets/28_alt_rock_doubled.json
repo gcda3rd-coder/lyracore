@@ -1,0 +1,18 @@
+{
+  "name": "Alt Rock Doubled",
+  "category": "Rock",
+  "description": "Wide, driven and dense for doubled rock vocals.",
+  "values": {
+    "fet.amount": 55,
+    "sat.type": "Tape",
+    "sat.drive": 9,
+    "st.width": 170,
+    "st.spread": 55,
+    "body.thickness": 30,
+    "rev.enable": 1,
+    "rev.type": "Plate",
+    "rev.mix": 12,
+    "global.outputGain": 0.5
+  },
+  "order": 28
+}

@@ -1,0 +1,24 @@
+{
+  "name": "Rap Hook",
+  "category": "Rap",
+  "description": "Bigger and wider than the verse: stacked compression, air and space.",
+  "values": {
+    "eq.b4Gain": 4,
+    "fet.amount": 50,
+    "opto.amount": 45,
+    "body.air": 40,
+    "body.thickness": 25,
+    "par.enable": 1,
+    "par.blend": 25,
+    "st.width": 130,
+    "rev.enable": 1,
+    "rev.type": "Plate",
+    "rev.mix": 14,
+    "dly.enable": 1,
+    "dly.division": "1/4",
+    "dly.mix": 10,
+    "pitch.enable": 1,
+    "pitch.character": "Modern Rap"
+  },
+  "order": 8
+}

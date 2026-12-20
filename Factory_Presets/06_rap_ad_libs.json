@@ -1,0 +1,23 @@
+{
+  "name": "Rap Ad-Libs",
+  "category": "Rap",
+  "description": "Thin, wide and effected so ad-libs sit around the lead.",
+  "values": {
+    "eq.hpfFreq": 250,
+    "eq.lpfFreq": 9000,
+    "eq.b3Gain": 3,
+    "st.width": 170,
+    "st.spread": 40,
+    "sat.drive": 10,
+    "sat.type": "Analog",
+    "dly.enable": 1,
+    "dly.mode": "PingPong",
+    "dly.division": "1/8D",
+    "dly.feedback": 35,
+    "dly.mix": 25,
+    "rev.enable": 1,
+    "rev.mix": 20,
+    "global.outputGain": -2.5
+  },
+  "order": 6
+}

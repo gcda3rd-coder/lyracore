@@ -1,0 +1,18 @@
+{
+  "name": "Audiobook",
+  "category": "Voice",
+  "description": "Natural, quiet background and even level.",
+  "values": {
+    "nr.enable": 1,
+    "nr.amount": 40,
+    "eq.hpfFreq": 70,
+    "opto.amount": 40,
+    "fet.amount": 20,
+    "rider.enable": 1,
+    "rider.range": 6,
+    "sat.enable": 0,
+    "body.clarity": 25,
+    "global.outputGain": -4.5
+  },
+  "order": 35
+}

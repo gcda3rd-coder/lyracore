@@ -1,0 +1,29 @@
+{
+  "name": "Modern Pop Lead",
+  "category": "Pop",
+  "description": "Polished, bright, very consistent lead with tight tuning.",
+  "values": {
+    "pitch.enable": 1,
+    "pitch.character": "Pop",
+    "eq.b2Gain": -2,
+    "eq.b3Freq": 3500,
+    "eq.b3Gain": 2,
+    "eq.b4Gain": 4,
+    "fet.amount": 50,
+    "opto.amount": 45,
+    "body.air": 50,
+    "body.presence": 30,
+    "sat.type": "Exciter",
+    "sat.drive": 3,
+    "sat.harmonics": 35,
+    "rev.enable": 1,
+    "rev.type": "Plate",
+    "rev.mix": 14,
+    "dly.enable": 1,
+    "dly.division": "1/8",
+    "dly.mix": 8,
+    "rider.enable": 1,
+    "global.outputGain": -3.5
+  },
+  "order": 20
+}

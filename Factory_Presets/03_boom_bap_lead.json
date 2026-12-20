@@ -1,0 +1,21 @@
+{
+  "name": "Boom Bap Lead",
+  "category": "Rap",
+  "description": "Classic 90s lead: warm, mid-forward, light tape and a short room.",
+  "values": {
+    "eq.hpfFreq": 100,
+    "eq.b3Freq": 1800,
+    "eq.b3Gain": 2,
+    "eq.b4Gain": -1,
+    "sat.type": "Tape",
+    "sat.drive": 7,
+    "body.warmth": 35,
+    "fet.amount": 45,
+    "rev.enable": 1,
+    "rev.type": "Room",
+    "rev.decay": 0.6,
+    "rev.mix": 10,
+    "rev.predelay": 10
+  },
+  "order": 3
+}

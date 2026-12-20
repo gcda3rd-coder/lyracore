@@ -1,0 +1,19 @@
+{
+  "name": "Conscious Rap",
+  "category": "Rap",
+  "description": "Clear, natural and intelligible: every word up front, little colour.",
+  "values": {
+    "eq.b2Gain": -1.5,
+    "eq.b3Freq": 3000,
+    "eq.b3Gain": 2,
+    "fet.amount": 40,
+    "opto.amount": 35,
+    "sat.drive": 2,
+    "body.clarity": 40,
+    "body.presence": 25,
+    "rider.enable": 1,
+    "rider.range": 6,
+    "global.outputGain": -4.5
+  },
+  "order": 5
+}

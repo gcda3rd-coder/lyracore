@@ -1,0 +1,19 @@
+{
+  "name": "YouTube Voice-Over",
+  "category": "Voice",
+  "description": "Present and polished: cuts through music beds.",
+  "values": {
+    "nr.enable": 1,
+    "nr.amount": 35,
+    "eq.b3Freq": 3200,
+    "eq.b3Gain": 2.5,
+    "eq.b4Gain": 2,
+    "fet.amount": 45,
+    "opto.amount": 40,
+    "body.presence": 35,
+    "body.air": 25,
+    "rider.enable": 1,
+    "global.outputGain": -4.5
+  },
+  "order": 36
+}

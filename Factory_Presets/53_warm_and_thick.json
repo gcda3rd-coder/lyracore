@@ -1,0 +1,12 @@
+{
+  "name": "Warm And Thick",
+  "category": "Basics",
+  "description": "Uses the Morph Wheel between Warm and Thick.",
+  "values": {
+    "morph.enable": 1,
+    "morph.angle": 45,
+    "morph.depth": 70,
+    "global.outputGain": -1.0
+  },
+  "order": 53
+}

@@ -1,0 +1,23 @@
+{
+  "name": "Emo Rap",
+  "category": "Melodic",
+  "description": "Soft-edged tuned vocal with long, washed-out reverb.",
+  "values": {
+    "pitch.enable": 1,
+    "pitch.character": "Melodic Rap",
+    "eq.b4Gain": 3,
+    "sat.type": "Tape",
+    "sat.drive": 4,
+    "body.warmth": 25,
+    "rev.enable": 1,
+    "rev.type": "Hall",
+    "rev.decay": 3.2,
+    "rev.mix": 22,
+    "rev.predelay": 40,
+    "dly.enable": 1,
+    "dly.division": "1/4D",
+    "dly.mix": 12,
+    "global.outputGain": -0.5
+  },
+  "order": 11
+}

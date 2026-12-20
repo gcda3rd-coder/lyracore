@@ -1,0 +1,17 @@
+{
+  "name": "Rap Doubles",
+  "category": "Rap",
+  "description": "For doubled takes: darker, narrower dynamics and spread wide behind the lead.",
+  "values": {
+    "eq.hpfFreq": 150,
+    "eq.b4Gain": -3,
+    "eq.b3Gain": -1,
+    "fet.amount": 60,
+    "opto.amount": 50,
+    "st.width": 180,
+    "st.spread": 60,
+    "body.presence": 0,
+    "global.outputGain": -0.5
+  },
+  "order": 7
+}

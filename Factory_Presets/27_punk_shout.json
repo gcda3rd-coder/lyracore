@@ -1,0 +1,20 @@
+{
+  "name": "Punk Shout",
+  "category": "Rock",
+  "description": "Raw and in your face with a short slap.",
+  "values": {
+    "eq.hpfFreq": 150,
+    "eq.b3Freq": 2500,
+    "eq.b3Gain": 4,
+    "fet.amount": 65,
+    "sat.type": "Console",
+    "sat.drive": 12,
+    "dly.enable": 1,
+    "dly.mode": "Slap",
+    "dly.sync": 0,
+    "dly.time": 80,
+    "dly.mix": 15,
+    "global.outputGain": 2.5
+  },
+  "order": 27
+}

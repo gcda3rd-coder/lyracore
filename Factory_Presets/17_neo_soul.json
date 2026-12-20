@@ -1,0 +1,19 @@
+{
+  "name": "Neo Soul",
+  "category": "R&B",
+  "description": "Vintage-leaning, organic and dynamic with a chamber.",
+  "values": {
+    "eq.lpfFreq": 14000,
+    "sat.type": "Tube",
+    "sat.drive": 6,
+    "body.warmth": 45,
+    "fet.amount": 25,
+    "opto.amount": 40,
+    "rev.enable": 1,
+    "rev.type": "Chamber",
+    "rev.decay": 1.8,
+    "rev.mix": 16,
+    "global.outputGain": -0.5
+  },
+  "order": 17
+}

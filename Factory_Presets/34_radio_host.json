@@ -1,0 +1,19 @@
+{
+  "name": "Radio Host",
+  "category": "Voice",
+  "description": "Big, close broadcast voice with heavy, smooth compression.",
+  "values": {
+    "eq.b1Freq": 120,
+    "eq.b1Gain": 3,
+    "eq.b3Gain": 2,
+    "fet.amount": 55,
+    "opto.amount": 55,
+    "body.chest": 40,
+    "body.presence": 35,
+    "body.density": 30,
+    "rider.enable": 1,
+    "sat.drive": 3,
+    "global.outputGain": -3.5
+  },
+  "order": 34
+}

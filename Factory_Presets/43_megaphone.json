@@ -1,0 +1,18 @@
+{
+  "name": "Megaphone",
+  "category": "FX",
+  "description": "Harsh, band-limited and crushed.",
+  "values": {
+    "eq.hpfFreq": 500,
+    "eq.lpfFreq": 4500,
+    "eq.hpfSlope": "48 dB",
+    "eq.lpfSlope": "36 dB",
+    "eq.b3Freq": 2000,
+    "eq.b3Gain": 8,
+    "sat.type": "SoftClip",
+    "sat.drive": 20,
+    "fet.amount": 70,
+    "global.outputGain": 4.0
+  },
+  "order": 43
+}

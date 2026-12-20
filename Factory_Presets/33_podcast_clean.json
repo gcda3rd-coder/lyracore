@@ -1,0 +1,25 @@
+{
+  "name": "Podcast Clean",
+  "category": "Voice",
+  "description": "Clean, consistent spoken voice: noise reduction, rider and gentle compression.",
+  "values": {
+    "global.mode": "Mix",
+    "nr.enable": 1,
+    "nr.amount": 45,
+    "nr.hum": "60 Hz",
+    "eq.hpfFreq": 90,
+    "eq.b2Freq": 300,
+    "eq.b2Gain": -2,
+    "eq.b3Freq": 3000,
+    "eq.b3Gain": 1.5,
+    "fet.amount": 30,
+    "opto.amount": 45,
+    "rider.enable": 1,
+    "rider.range": 8,
+    "sat.drive": 1,
+    "body.clarity": 35,
+    "duck.enable": 0,
+    "global.outputGain": -4.5
+  },
+  "order": 33
+}

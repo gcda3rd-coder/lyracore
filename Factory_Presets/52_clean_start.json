@@ -1,0 +1,12 @@
+{
+  "name": "Clean Start",
+  "category": "Basics",
+  "description": "Neutral starting point: filtering, de-essing and gentle compression only.",
+  "values": {
+    "sat.enable": 0,
+    "fet.amount": 25,
+    "opto.amount": 25,
+    "global.outputGain": -1.0
+  },
+  "order": 52
+}

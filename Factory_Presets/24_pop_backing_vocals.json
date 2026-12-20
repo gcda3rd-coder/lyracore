@@ -1,0 +1,17 @@
+{
+  "name": "Pop Backing Vocals",
+  "category": "Pop",
+  "description": "Wide, soft and tucked: sits behind a lead.",
+  "values": {
+    "eq.hpfFreq": 180,
+    "eq.b4Gain": 2,
+    "eq.b3Gain": -2,
+    "opto.amount": 55,
+    "st.width": 180,
+    "st.spread": 50,
+    "rev.enable": 1,
+    "rev.mix": 20,
+    "global.outputGain": -1.0
+  },
+  "order": 24
+}

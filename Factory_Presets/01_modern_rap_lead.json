@@ -1,0 +1,29 @@
+{
+  "name": "Modern Rap Lead",
+  "category": "Rap",
+  "description": "Upfront, bright, tightly controlled lead with quick natural tuning.",
+  "values": {
+    "eq.b1Freq": 180,
+    "eq.b1Gain": -2,
+    "eq.b2Freq": 350,
+    "eq.b2Gain": -2.5,
+    "eq.b3Freq": 3200,
+    "eq.b3Gain": 2.5,
+    "eq.b4Gain": 3,
+    "fet.amount": 50,
+    "opto.amount": 40,
+    "sat.drive": 5,
+    "body.presence": 35,
+    "body.air": 30,
+    "body.clarity": 30,
+    "par.enable": 1,
+    "par.blend": 20,
+    "pitch.enable": 1,
+    "pitch.character": "Modern Rap",
+    "dly.enable": 1,
+    "dly.division": "1/8",
+    "dly.mix": 8,
+    "global.outputGain": 0.5
+  },
+  "order": 1
+}

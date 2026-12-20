@@ -15,6 +15,7 @@ cmake --build build
 ./build/lyricore_tests
 ./build/param_export md Documentation/PARAMETERS.md
 ./build/param_export json Shared_Parameters/generated/parameters.json
+python3 Tools/gen_presets.py --check
 
 for arg in "$@"; do
   case "$arg" in

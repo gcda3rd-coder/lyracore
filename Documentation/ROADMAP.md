@@ -8,8 +8,8 @@ Phases follow Section 16 of the master specification and run in order. Each phas
 | 2 | Core DSP: EQ, dynamic EQ, de-esser, FET, opto, saturation, body, parallel, delay, reverb, smart ducking, stereo, limiter, engine + gain staging | **Complete** |
 | 3 | Intelligent processing: automatic input level, noise reduction, hum, gate, de-reverb, de-harsher, rider | **Complete** |
 | 4 | Pitch engine, formant, vocal characters, Sound Morph Wheel | **Complete** |
-| 5 | 50+ factory presets (one version each, owner's decision 2026-12-19) | Next |
-| 6 | Desktop interface (JUCE) | |
+| 5 | 50+ factory presets (one version each, owner's decision 2026-12-19) | **Complete** (55) |
+| 6 | Desktop interface (JUCE) | Next |
 | 7 | MPC interface (SDK skins, Q-Links) | |
 | 8 | Tracking and Mix modes (final latency/CPU tuning) | |
 | 9 | Platform builds: Windows, macOS, MPC ARM | |
@@ -30,7 +30,7 @@ Phases follow Section 16 of the master specification and run in order. Each phas
 | 8 | Delay, reverb (7 types), stereo | Defined; DSP Phase 2 |
 | 9 | Sound Morph Wheel | **Built and tested** (Phase 4) |
 | 10 | Tracking / Mix modes | Designed; mode-only flags defined; Phase 8 |
-| 11 | 50+ presets (Augmented versions dropped at the owner's request) | Format designed; Phase 5 |
+| 11 | 50+ presets (Augmented versions dropped at the owner's request) | **Built and tested** (55, Phase 5) |
 | 12 | Producer UI, advanced pages, MPC touch UI | Phases 6–7 |
 | 13 | Meters, clip detection, GR meters, gain-matched bypass | Meters **built and tested**; gain match designed (Phase 2) |
 | 14 | Modular C++, RT safety, smoothing, denormals, SR changes, oversampling, licences | Utilities **built and tested**; DEPENDENCIES.md written; project licensed AGPL-3.0-or-later |

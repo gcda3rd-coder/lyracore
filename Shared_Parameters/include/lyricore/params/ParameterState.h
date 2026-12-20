@@ -24,14 +24,29 @@ public:
 
     ParameterState() noexcept { resetToDefaults(); }
 
+    // Restoring a state (defaults, a saved session, a preset) sets values "quietly": selector parameters
+    // with side effects (choosing a vocal character writes its settings) do not fire them, so restored
+    // settings are never overwritten.
     void resetToDefaults() noexcept {
-        for (int i = 0; i < kNumParams; ++i) set(static_cast<ParamId>(i), kParams[i].defaultValue);
+        for (int i = 0; i < kNumParams; ++i) setQuiet(static_cast<ParamId>(i), kParams[i].defaultValue);
+    }
+
+    void setQuiet(ParamId p, float plain) noexcept {
+        quiet_[p >> 5].fetch_or(1u << (p & 31), std::memory_order_relaxed);
+        store(p, plain);
+    }
+
+    // Audio thread: true if the last change of p was a quiet one (clears the mark).
+    bool takeQuiet(ParamId p) noexcept {
+        const uint32_t bit = 1u << (p & 31);
+        return (quiet_[p >> 5].fetch_and(~bit, std::memory_order_acq_rel) & bit) != 0u;
     }
 
     // Plain-value set (any thread). Value is clamped/snapped to the parameter's range.
+    // A user or host change (any thread): clears a pending quiet mark, so side effects do fire.
     void set(ParamId p, float plain) noexcept {
-        values_[p].store(clampPlain(kParams[p], plain), std::memory_order_relaxed);
-        dirty_[p >> 5].fetch_or(1u << (p & 31), std::memory_order_release);
+        quiet_[p >> 5].fetch_and(~(1u << (p & 31)), std::memory_order_relaxed);
+        store(p, plain);
     }
     void setNormalised(ParamId p, float n) noexcept { set(p, fromNormalised(kParams[p], n)); }
 
@@ -62,6 +77,12 @@ public:
 
 private:
     static constexpr int kWords = (kNumParams + 31) / 32;
+    std::atomic<uint32_t> quiet_[kWords] {};
+
+    void store(ParamId p, float plain) noexcept {   // the quiet mark is written first, then the value
+        values_[p].store(clampPlain(kParams[p], plain), std::memory_order_relaxed);
+        dirty_[p >> 5].fetch_or(1u << (p & 31), std::memory_order_release);
+    }
 
     static int lowestBit(uint32_t v) noexcept {
 #if defined(__GNUC__) || defined(__clang__)

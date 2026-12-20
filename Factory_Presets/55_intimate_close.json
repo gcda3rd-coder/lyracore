@@ -1,0 +1,12 @@
+{
+  "name": "Intimate Close",
+  "category": "Basics",
+  "description": "Uses the Morph Wheel at Intimate: dry, close and dense.",
+  "values": {
+    "morph.enable": 1,
+    "morph.angle": 270,
+    "morph.depth": 75,
+    "global.outputGain": 1.5
+  },
+  "order": 55
+}

@@ -1,0 +1,26 @@
+{
+  "name": "Rock Lead",
+  "category": "Rock",
+  "description": "Forward, mid-heavy and driven to cut through guitars.",
+  "values": {
+    "eq.hpfFreq": 110,
+    "eq.b3Freq": 1500,
+    "eq.b3Gain": 3,
+    "eq.b4Gain": 1,
+    "fet.amount": 60,
+    "fet.ratio": "8:1",
+    "sat.type": "Analog",
+    "sat.drive": 10,
+    "body.presence": 40,
+    "dly.enable": 1,
+    "dly.mode": "Slap",
+    "dly.sync": 0,
+    "dly.time": 120,
+    "dly.mix": 12,
+    "rev.enable": 1,
+    "rev.type": "Room",
+    "rev.mix": 10,
+    "global.outputGain": 3.0
+  },
+  "order": 25
+}

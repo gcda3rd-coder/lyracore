@@ -1,0 +1,14 @@
+{
+  "name": "Robot Melody",
+  "category": "Melodic",
+  "description": "Robotic correction: perfectly flat notes, no vibrato.",
+  "values": {
+    "pitch.enable": 1,
+    "pitch.character": "Robotic",
+    "eq.b4Gain": 3,
+    "body.presence": 30,
+    "rev.enable": 1,
+    "rev.mix": 12
+  },
+  "order": 12
+}

@@ -232,3 +232,59 @@ Pitch is measured independently of the plugin's own detector (Goertzel scan and 
 
 ### Next step: Phase 5, factory presets
 50+ presets built from the finished DSP, pitch and morph engines. (Augmented versions were dropped at the owner's request on 2026-12-19; the Version parameter was removed.)
+
+## Phase 5 — Factory presets (complete, 2026-12-19)
+
+### Completed
+* **55 factory presets in 11 categories** (Rap 8, Melodic 6, R&B 5, Pop 5, Rock 4, World 4, Voice 6,
+  Vintage 4, FX 6, Tracking 3, Basics 4). One version each: Augmented versions were dropped at the owner's
+  request, and the `global.version` parameter was removed (176 parameters now).
+* **Source of truth:** one JSON file per preset in `Factory_Presets/` (name, category, description, values by
+  parameter id, choices by name). `Tools/gen_presets.py` validates every id, range and choice name and compiles
+  the library into `FactoryPresets.cpp`, so the MPC edition loads presets from code. The build script and CI
+  fail if the compiled table and the JSON disagree.
+* **Loading rules:** every setting returns to its default except the session settings (key, scale,
+  Tracking/Mix, input gain, Auto Input, noise reduction and de-reverb, range, metering and listen switches);
+  a preset that lists one of these sets it anyway. A preset that picks a vocal character gets that
+  character's settings for every pitch control it does not list. `presets::matches()` tells the interface
+  when settings have been edited since loading.
+* **Level-matched:** each preset's output gain was set from measurements on the owner's two recordings with
+  Auto Input on. The 52 main presets land within 0.5 dB of each other; Rap Ad-Libs, Rap Doubles and Pop
+  Backing Vocals sit 3-4 dB lower by design.
+* **Fixed a Phase 4 bug found while building this:** restoring a session re-sent the vocal character,
+  which then overwrote the saved pitch settings. Restores and preset loads now set values "quietly", and a
+  character writes its settings only when it actually changes.
+* `lyricore_render --preset "<name>"` and `--list-presets`.
+
+### Files created or changed
+```
+Factory_Presets/*.json (55)                                              (new)
+Tools/gen_presets.py                                                      (new)
+Shared_DSP/include/lyricore/presets/Presets.h, src/presets/Presets.cpp   (new)
+Shared_DSP/src/presets/FactoryPresets.cpp                                 (generated)
+Tests/test_presets.cpp                                                    (new, 6 tests)
+ParameterState.h (quiet restores), Engine.h/.cpp (character only on change), Params.def, ParamChoices.h,
+Tools/render.cpp, CMakeLists.txt, Build_Scripts/build_and_test.sh, .github/workflows/ci.yml, docs
+```
+
+### What compiled
+* Linux x86-64 strict warnings: clean. ARM64 + ARMv7 cross-compiles with -Werror: clean.
+
+### What was tested (73 tests, 0 failures; ASan + UBSan clean; TSan clean)
+| Area | Result |
+|---|---|
+| Library | 55 unique names, 11 categories, every value in range |
+| Loading rules | Key, scale, input gain and cleanup kept; other settings reset; Tracking presets switch to Tracking; explicit pitch values beat the character's |
+| Session restore | A hand-edited retune speed survives a quiet restore, a re-sent character, and a preset load through the engine |
+| Every preset through the full engine | All finite, none over the output ceiling, levels -25.9 to -20.2 dBFS RMS on the test phrase |
+| Switching | 23 preset changes during playback: largest sample step 0.007, no allocation on the audio thread |
+| Distinct | No two presets load identical settings |
+| Owner's recordings | 52 main presets within 0.5 dB loudness of each other (median -22.5 dB gated RMS); 26 demo clips |
+
+### Remaining problems
+1. Listening tests are the owner's: 13 presets on both recordings are provided as demo clips.
+2. Presets were voiced on synthetic signals and the two recordings provided; they are starting points and
+   may need adjusting by ear for other voices and microphones.
+
+### Next step: Phase 6, desktop interface
+JUCE VST3 / AU / Standalone wrapper and the full interface (pages, meters, Morph Wheel, preset browser).

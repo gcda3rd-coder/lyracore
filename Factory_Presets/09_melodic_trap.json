@@ -1,0 +1,26 @@
+{
+  "name": "Melodic Trap",
+  "category": "Melodic",
+  "description": "Fast, polished tuning with air, plate and a quarter-note delay.",
+  "values": {
+    "pitch.enable": 1,
+    "pitch.character": "Melodic Rap",
+    "eq.b4Gain": 4,
+    "eq.b2Gain": -2,
+    "fet.amount": 50,
+    "opto.amount": 40,
+    "body.air": 45,
+    "body.presence": 25,
+    "sat.drive": 5,
+    "rev.enable": 1,
+    "rev.type": "Plate",
+    "rev.decay": 1.8,
+    "rev.mix": 16,
+    "dly.enable": 1,
+    "dly.division": "1/4",
+    "dly.feedback": 30,
+    "dly.mix": 14,
+    "global.outputGain": 1.5
+  },
+  "order": 9
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Tracking Tuned",
+  "category": "Tracking",
+  "description": "Low-latency monitoring with fast tuning so singers hear the effect.",
+  "values": {
+    "global.mode": "Tracking",
+    "pitch.enable": 1,
+    "pitch.character": "Melodic Rap",
+    "fet.amount": 40,
+    "rev.enable": 1,
+    "rev.mix": 12
+  },
+  "order": 51
+}

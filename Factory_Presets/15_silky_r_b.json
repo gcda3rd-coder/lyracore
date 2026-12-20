@@ -1,0 +1,24 @@
+{
+  "name": "Silky R&B",
+  "category": "R&B",
+  "description": "Smooth, warm and airy with gentle tuning that keeps runs natural.",
+  "values": {
+    "pitch.enable": 1,
+    "pitch.character": "R&B",
+    "eq.b1Freq": 200,
+    "eq.b1Gain": 1.5,
+    "eq.b4Gain": 3.5,
+    "opto.amount": 50,
+    "fet.amount": 25,
+    "body.warmth": 35,
+    "body.air": 40,
+    "sat.type": "Tube",
+    "sat.drive": 4,
+    "rev.enable": 1,
+    "rev.type": "Plate",
+    "rev.decay": 2.2,
+    "rev.mix": 16,
+    "global.outputGain": 1.0
+  },
+  "order": 15
+}

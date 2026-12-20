@@ -1,0 +1,19 @@
+{
+  "name": "Ethereal Shimmer",
+  "category": "FX",
+  "description": "Floating shimmer reverb and long delays.",
+  "values": {
+    "rev.enable": 1,
+    "rev.type": "Shimmer",
+    "rev.shimmer": 60,
+    "rev.decay": 6,
+    "rev.mix": 35,
+    "dly.enable": 1,
+    "dly.mode": "PingPong",
+    "dly.division": "1/4D",
+    "dly.feedback": 55,
+    "dly.mix": 22,
+    "st.width": 170
+  },
+  "order": 46
+}
