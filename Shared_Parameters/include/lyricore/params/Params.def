@@ -23,7 +23,6 @@
 // ---------------------------------------------------------------- Global
 LYR_CHOICE(MeterView,      "meter.view",        "Meter View",   Global, kMeterView, 0, 0, "Which meters the main screen shows (display only; safe for the MPC parameter-0 nudge)")
 LYR_CHOICE(Mode,           "global.mode",       "Mode",         Global, kMode, 1, pf::A, "Tracking = lowest latency and CPU; Mix = full quality. Switching keeps every setting")
-LYR_CHOICE(Version,        "global.version",    "Version",      Global, kVersion, 0, pf::A, "Regular or Augmented version of the loaded preset")
 LYR_FLOAT (InputGain,      "global.inputGain",  "Input Gain",   Global, Linear, -24.f, 24.f, 0.f, 0.f, Decibel, 20.f, pf::A|pf::B, "Gain before all processing")
 LYR_BOOL  (AutoInput,      "global.autoInput",  "Auto Input",   Global, false, pf::A, "Measures the vocal while it plays and sets the input level to about -18 dBFS RMS")
 LYR_FLOAT (OutputGain,     "global.outputGain", "Output Gain",  Global, Linear, -24.f, 24.f, 0.f, 0.f, Decibel, 20.f, pf::A|pf::B, "Gain after all processing, before the limiter")

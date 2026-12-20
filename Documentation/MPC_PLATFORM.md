@@ -52,7 +52,7 @@ Status key: **Planned** = designed, not yet built. **Reduced** = available with 
 | Delay, reverb, shimmer, stereo (8) | Planned | Planned / Reduced (target) | Reverb line count may be reduced if CPU requires |
 | Sound Morph Wheel (9) | Planned (graphical wheel) | Planned (not drawn as a wheel) | Angle + depth on two Q-Links / touch knobs; slot recall; it still changes the sound |
 | Tracking / Mix modes (10) | Planned | Planned | Latency handling per ARCHITECTURE.md §6 |
-| 50+ presets, regular + augmented (11) | Planned | Planned | Compiled-in table: fast loading |
+| 50+ presets (11) | Planned | Planned | Compiled-in table: fast loading |
 | Large meters, GR meters, clip indicators (12, 13) | Planned | Reduced (target) | Depends on what the skin format can display; confirmed in Phase 7 |
 | Automation (2) | Planned | Planned | All parameters except `meter.view` |
 

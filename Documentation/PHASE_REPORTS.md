@@ -231,4 +231,4 @@ Pitch is measured independently of the plugin's own detector (Goertzel scan and 
    about -8 st on bass voices.
 
 ### Next step: Phase 5, factory presets
-50+ presets, each in a Regular and an Augmented version, built from the finished DSP, pitch and morph engines.
+50+ presets built from the finished DSP, pitch and morph engines. (Augmented versions were dropped at the owner's request on 2026-12-19; the Version parameter was removed.)

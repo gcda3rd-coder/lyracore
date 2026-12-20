@@ -10,7 +10,6 @@ namespace lyricore::params::choices {
 
 inline constexpr const char* kMeterView[]   = { "In/Out", "Gain Red", "Spectrum" };
 inline constexpr const char* kMode[]        = { "Tracking", "Mix" };
-inline constexpr const char* kVersion[]     = { "Regular", "Augmented" };
 inline constexpr const char* kOversample[]  = { "Auto", "Off", "2x", "4x" };
 inline constexpr const char* kChainOrder[]  = { "Standard", "Comp>EQ", "Tone First", "DeEss Last", "Custom" };
 

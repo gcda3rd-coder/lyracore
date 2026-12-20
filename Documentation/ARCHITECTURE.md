@@ -101,9 +101,8 @@ Mode, oversampling and chain-order changes use a click-free global transition (b
 
 ## 7. Presets (Phase 5)
 
-* Source format: one JSON file per preset in `Factory_Presets/` (name, description, category, regular map, augmented map, morph slots), keyed by **parameter id**, so reordering parameters never breaks presets.
+* Source format: one JSON file per preset in `Factory_Presets/` (name, description, category, parameter map, morph slots), keyed by **parameter id**, so reordering parameters never breaks presets.
 * Build step: a tool validates every preset against the parameter table, then compiles all of them into a constant table (generated C++ header). The MPC loads presets with no file parsing, which keeps loads fast.
-* Augmented versions are separately designed chains (different module choices and routing), not "the same with more of everything". A test will flag any augmented preset whose differences from its regular version are only uniform increases.
 * Every preset must be checked for gain staging (output loudness within a set window of the input, no clipping) by an offline render test over the test material.
 
 ## 8. Test strategy
