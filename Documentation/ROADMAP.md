@@ -11,8 +11,8 @@ Phases follow Section 16 of the master specification and run in order. Each phas
 | 5 | 50+ factory presets (one version each, owner's decision 2026-12-19) | **Complete** (55) |
 | 6 | Desktop interface (JUCE) | **Complete** |
 | 7 | MPC interface (SDK skins, Q-Links) | **Complete** (hardware test pending) |
-| 8 | Tracking and Mix modes (final latency/CPU tuning) | Next |
-| 9 | Platform builds: Windows, macOS, MPC ARM | |
+| 8 | Tracking and Mix modes (final latency/CPU tuning) | **Complete** (MPC latency re-read needs hardware) |
+| 9 | Platform builds: Windows, macOS, MPC ARM | Next |
 | 10 | Testing, optimisation, release | |
 
 ## Requirement coverage by spec section
@@ -29,7 +29,7 @@ Phases follow Section 16 of the master specification and run in order. Each phas
 | 7 | Saturation family | Defined; oversampler built and tested; shapers Phase 2 |
 | 8 | Delay, reverb (7 types), stereo | Defined; DSP Phase 2 |
 | 9 | Sound Morph Wheel | **Built and tested** (Phase 4) |
-| 10 | Tracking / Mix modes | Designed; mode-only flags defined; Phase 8 |
+| 10 | Tracking / Mix modes | **Built and measured** (Phase 8): latency per preset and mode documented; 12 ms Tracking target not met with pitch on (PSOLA limit) |
 | 11 | 50+ presets (Augmented versions dropped at the owner's request) | **Built and tested** (55, Phase 5) |
 | 12 | Producer UI, advanced pages, MPC touch UI | **Built and tested**: desktop (Phase 6), MPC 17 touch pages + Q-Links (Phase 7) |
 | 13 | Meters, clip detection, GR meters, gain-matched bypass | Meters **built and tested**; gain match designed (Phase 2) |

@@ -24,7 +24,9 @@ int main(int argc, char** argv) {
     double worstMix = 0, worstTrk = 0, sumMix = 0, sumTrk = 0;
     std::string worstMixName, worstTrkName;
     std::printf("%-28s %8s %8s\n", "preset", "Mix %", "Track %");
+    const char* only = std::getenv("PRESET");   // optional: one preset by name (for profiling)
     for (int pr = 0; pr < lpre::count(); ++pr) {
+        if (only != nullptr && std::strcmp(only, lpre::get(pr).name) != 0) continue;
         double pct[2] = { 0, 0 };
         for (int mode = 1; mode >= 0; --mode) {   // 1 = Mix, 0 = Tracking
             LyricoreMPC p;
@@ -45,6 +47,7 @@ int main(int argc, char** argv) {
         if (pct[1] > worstMix) { worstMix = pct[1]; worstMixName = lpre::get(pr).name; }
         if (pct[0] > worstTrk) { worstTrk = pct[0]; worstTrkName = lpre::get(pr).name; }
     }
+    if (only != nullptr) return 0;
     std::printf("\naverage: Mix %.2f%%, Tracking %.2f%%\nworst:   Mix %.2f%% (%s), Tracking %.2f%% (%s)\n",
                 sumMix / lpre::count(), sumTrk / lpre::count(), worstMix, worstMixName.c_str(), worstTrk, worstTrkName.c_str());
     return 0;

@@ -58,7 +58,13 @@ Stages 2–3 and the de-harsher are signal analysis, not machine learning. They 
 ### Pitch engine notes
 
 * The spec's ten vocal characters (`pitch.character`) are parameter sets over speed, humanize, transition, strength, robotic mode and formant. Selecting one sets those parameters; the user can then edit them.
-* **Latency targets:** Tracking ≤ 12 ms total plugin latency at 44.1 kHz (range floor raised to 90 Hz in Tracking so the analysis window is shorter); Mix ≤ 30 ms. To be measured in Phase 4.
+* **Latency (measured, Phase 8, 44.1 kHz).**
+  * Pitch Corr on: Tracking 18.4 ms (812 samples, tracked range from 100 Hz); Mix 30.2 ms (1333 samples, from 70 Hz).
+  * Without pitch: Tracking 0.5 ms; Mix 3.0 ms.
+  * With Clean-up on as well: Mix 53.4 ms. The STFT and PSOLA delays add up in series.
+  * The original targets (Tracking ≤ 12 ms, Mix ≤ 30 ms) are not met with pitch on. TD-PSOLA's delay is set by its grains: each grain needs about one period after its mark, plus the time to find that mark, which is roughly 1.5-2 periods of the lowest tracked pitch.
+  * Phase 8 tested shorter look-aheads. The *reported* latency dropped, but the audio did not get earlier (envelope delay unchanged), so they were rejected (PHASE_REPORTS.md, Phase 8).
+  * Reaching about 12 ms in Tracking would need a different low-latency shifter (resampling, formants follow pitch) or a higher range floor.
 * Artifact controls: pitch marks locked to waveform peaks (no phasiness), grain crossfades at zero crossings where possible, unvoiced segments (s, f, breaths) passed through uncorrected, and transition shaping to avoid steppy glides unless Robotic is selected.
 * Licensing: no third-party pitch code. MPM and PSOLA are published methods (McLeod & Wyvill 2005; Moulines & Charpentier 1990). Commercial pitch libraries (e.g. zplane élastiquePitch, Celemony) were considered and rejected because they require paid licences.
 
@@ -95,9 +101,10 @@ Mode, oversampling and chain-order changes use a click-free global transition (b
 
 * Modules flagged `X` pause, with a crossfade. Their settings stay stored and come back in Mix mode.
 * The oversampler uses LowLatency filters or is off (measured: 2x adds 15 samples = 0.34 ms).
-* Pitch uses its low-latency analysis window; the limiter uses a short look-ahead.
+* Pitch uses its shorter analysis window (lowest tracked pitch 100 Hz instead of 70 Hz); the limiter uses a short look-ahead.
+* The Morph Wheel adds no pitch latency in Tracking: its Hard Tune sector tunes only while Pitch Corr is on (in Mix the sector works with Pitch Corr off, so the wheel keeps the corrector ready).
 
-**Open question for Phase 8:** desktop hosts accept a latency change when the mode switches. The MPC host reads latency during plugin load (host-contract.md, load sequence step 5), and may not re-read it. If it does not, the MPC edition will keep one fixed latency (the Tracking value), and its Mix mode will use low-latency variants of the pitch and limiter stages. This will be decided by testing on hardware.
+**Open question (needs the MPC hardware; not settled in Phase 8):** desktop hosts accept a latency change when the mode switches. The MPC host reads latency during plugin load (host-contract.md, load sequence step 5), and may not re-read it. If it does not, the MPC edition will keep one fixed latency (the Tracking value), and its Mix mode will use low-latency variants of the pitch and limiter stages. This will be decided by testing on hardware.
 
 ## 7. Presets (Phase 5)
 

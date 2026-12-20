@@ -52,34 +52,88 @@ const CharacterProfile& characterProfile(int index) noexcept {
 
 // ============================================================== PitchDetector
 void PitchDetector::prepare(int maxWindow) {
-    fft_[0].prepare(2 * maxWindow);
-    fft_[1].prepare(maxWindow);
-    re_.assign(size_t(2 * maxWindow), 0.f);
-    im_.assign(size_t(2 * maxWindow), 0.f);
+    for (int h = 0; h < 2; ++h) {
+        const int M = h == 0 ? maxWindow : maxWindow / 2;   // window W = M; transform length N = 2M
+        half_[h].fft.prepare(M);
+        half_[h].cosN.assign(size_t(M + 1), 0.f);
+        half_[h].sinN.assign(size_t(M + 1), 0.f);
+        for (int k = 0; k <= M; ++k) {
+            const double a = -2.0 * kPi * k / (2.0 * M);
+            half_[h].cosN[size_t(k)] = float(std::cos(a));
+            half_[h].sinN[size_t(k)] = float(std::sin(a));
+        }
+    }
+    re_.assign(size_t(maxWindow + 1), 0.f);
+    im_.assign(size_t(maxWindow + 1), 0.f);
     nsdf_.assign(size_t(maxWindow), 0.f);
 }
 
 float PitchDetector::detect(const float* x, int W, double sr, float minHz, float maxHz, float& clarity) noexcept {
     clarity = 0.f;
-    const int N = 2 * W;
-    const dsp::Fft* fft = N == fft_[0].size() ? &fft_[0] : (N == fft_[1].size() ? &fft_[1] : nullptr);
-    if (!fft) return 0.f;
+    const int N = 2 * W, M = W;
+    const Half* hf = M == half_[0].fft.size() ? &half_[0] : (M == half_[1].fft.size() ? &half_[1] : nullptr);
+    if (!hf) return 0.f;
     double energy = 0.0;
     for (int i = 0; i < W; ++i) energy += double(x[i]) * double(x[i]);
     if (energy / W < 1e-8) return 0.f;   // below about -80 dBFS: silence
 
-    // autocorrelation r(tau) via |FFT|^2 (zero-padded to 2W, so it is not circular)
-    for (int i = 0; i < N; ++i) { re_[size_t(i)] = i < W ? x[i] : 0.f; im_[size_t(i)] = 0.f; }
-    fft->forward(re_.data(), im_.data());
-    for (int i = 0; i < N; ++i) { re_[size_t(i)] = re_[size_t(i)] * re_[size_t(i)] + im_[size_t(i)] * im_[size_t(i)]; im_[size_t(i)] = 0.f; }
-    fft->inverse(re_.data(), im_.data());
+    // Autocorrelation r(tau) = IFFT_N(|FFT_N(x)|^2), x zero-padded to N = 2W (so it is not circular), with M-point
+    // complex transforms. Forward: z[n] = x[2n] + j x[2n+1]; Z = FFT_M(z);
+    //   X[k] = (Z[k] + Z*[M-k]) / 2 - j W^k (Z[k] - Z*[M-k]) / 2,  W^k = e^{-j 2 pi k / N},  k = 0..M.
+    // Power P[k] = |X[k]|^2 is real and even (P[N-k] = P[k]). Inverse (unscaled, as before):
+    //   z = IFFT_M(A + jB),  A[k] = P[k] + P[M-k],  B[k] = e^{+j 2 pi k / N} (P[k] - P[M-k]);  r[2n] = Re z, r[2n+1] = Im z.
+    for (int n = 0; n < M; ++n) {
+        const int a = 2 * n, b = 2 * n + 1;
+        re_[size_t(n)] = a < W ? x[a] : 0.f;
+        im_[size_t(n)] = b < W ? x[b] : 0.f;
+    }
+    hf->fft.forward(re_.data(), im_.data());
+    re_[size_t(M)] = re_[0];
+    im_[size_t(M)] = im_[0];
+    // power spectrum P[0..M], stored in nsdf_ temporarily is not possible (size M); use a second pass over pairs
+    for (int k = 0; k <= M / 2; ++k) {
+        const int kk = M - k;
+        // X[k] and X[M-k] from Z[k] and Z[M-k]
+        auto power = [&](int i, int j) {
+            const float zr = re_[size_t(i)], zi = im_[size_t(i)], cr = re_[size_t(j)], ci = -im_[size_t(j)];   // Z[i], Z*[j]
+            const float er = 0.5f * (zr + cr), ei = 0.5f * (zi + ci);          // E = (Z[i] + Z*[j]) / 2
+            const float dr = 0.5f * (zr - cr), di = 0.5f * (zi - ci);          // D = (Z[i] - Z*[j]) / 2
+            const float wr = hf->cosN[size_t(i)], wi = hf->sinN[size_t(i)];    // W^i
+            const float tr = wr * dr - wi * di, ti = wr * di + wi * dr;        // W^i D
+            const float xr = er + ti, xi = ei - tr;                            // X = E - j W^i D
+            return xr * xr + xi * xi;
+        };
+        const float pk = power(k, kk), pkk = power(kk, k);
+        re_[size_t(k)] = pk;
+        re_[size_t(kk)] = pkk;
+    }
+    // re_[0..M] now holds P[0..M] (real). Build A + jB in place for k = 0..M-1.
+    for (int k = 0; k <= M / 2; ++k) {
+        const int kk = M - k;
+        const float pk = re_[size_t(k)], pkk = re_[size_t(kk)];
+        // k
+        {
+            const float d = pk - pkk, c = hf->cosN[size_t(k)], sn = -hf->sinN[size_t(k)];   // e^{+j 2 pi k / N}
+            im_[size_t(k)] = d * c;              // Im(jB) = Re(B) = d cos
+            re_[size_t(k)] = (pk + pkk) - d * sn;   // Re(A + jB) = A - Im(B) = A - d sin
+        }
+        if (kk < M && kk != k) {
+            const float d = pkk - pk, c = hf->cosN[size_t(kk)], sn = -hf->sinN[size_t(kk)];
+            im_[size_t(kk)] = d * c;
+            re_[size_t(kk)] = (pkk + pk) - d * sn;
+        }
+    }
+    hf->fft.inverse(re_.data(), im_.data());
+    // r[tau] (unscaled) at re_/im_ interleaved: r[2n] = re_[n], r[2n+1] = im_[n]. Unpack the lags we need into
+    // nsdf_ first (tau < W/2 uses n < W/4 + 1), then compute the NSDF in place.
+    for (int tau = W / 2 - 1; tau >= 0; --tau) nsdf_[size_t(tau)] = (tau & 1) ? im_[size_t(tau >> 1)] : re_[size_t(tau >> 1)];
 
     // NSDF n(tau) = 2 r(tau) / m(tau), m(tau) = sum over the overlap of x_j^2 + x_{j+tau}^2
     const int half = W / 2;
     double m = 2.0 * energy;
     for (int tau = 0; tau < half; ++tau) {
         if (tau > 0) m -= double(x[tau - 1]) * double(x[tau - 1]) + double(x[W - tau]) * double(x[W - tau]);
-        const double r = double(re_[size_t(tau)]) / N;
+        const double r = double(nsdf_[size_t(tau)]) / N;
         nsdf_[size_t(tau)] = m > 1e-12 ? float(2.0 * r / m) : 0.f;
     }
     const int tauMin = std::max(2, int(sr / double(maxHz)));
@@ -108,11 +162,17 @@ float PitchDetector::detect(const float* x, int W, double sr, float minHz, float
     while (pick < keys && keyVal[pick] < threshold) ++pick;
     const int tp = keyTau[pick];
     const float a = nsdf_[size_t(tp - 1)], b = nsdf_[size_t(tp)], c = nsdf_[size_t(tp + 1)];
+    // Only a true local maximum is a pitch. A lobe cut off by the search range (still rising at tauMax) has its
+    // peak outside the range, and a parabola through its edge samples can put the vertex anywhere (seen as 35 Hz
+    // with "clarity" 5 on a real recording, and as plausible-looking values just above the floor): unvoiced.
+    if (a > b || c > b) return 0.f;
     const float den = a - 2.f * b + c;
-    const float delta = std::fabs(den) > 1e-9f ? 0.5f * (a - c) / den : 0.f;
-    clarity = b - 0.25f * (a - c) * delta;
+    float delta = den < -1e-9f ? 0.5f * (a - c) / den : 0.f;
+    delta = std::clamp(delta, -0.5f, 0.5f);
+    clarity = std::min(1.f, b - 0.25f * (a - c) * delta);
     if (clarity < 0.7f) return 0.f;   // not periodic enough to be a sung or spoken pitch
-    return float(sr / (double(tp) + double(delta)));
+    const float f0 = float(sr / (double(tp) + double(delta)));
+    return (f0 >= minHz && f0 <= maxHz) ? f0 : 0.f;   // an interpolated peak just past either end is out of range
 }
 
 // ============================================================== PitchCorrector
@@ -155,7 +215,9 @@ void PitchCorrector::reset() noexcept {
 }
 
 void PitchCorrector::selectConfig(const ParamCache& c) noexcept {
-    active_ = c.on(PitchEnable) || c.on(FmtEnable) || c.on(MorphEnable);
+    // The Morph Wheel's Hard Tune sector can tune with Pitch Corr off, so with the wheel on the corrector (and its
+    // latency) is kept ready in Mix. Tracking favours latency: there the sector needs Pitch Corr on (Phase 8).
+    active_ = c.on(PitchEnable) || c.on(FmtEnable) || (c.on(MorphEnable) && !c.tracking);
     tracking_ = c.tracking;
     const int scale = windowMix_ / 2048;
     window_ = tracking_ ? windowTrk_ : windowMix_;

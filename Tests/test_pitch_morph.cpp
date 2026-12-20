@@ -135,6 +135,39 @@ TEST(pitch_detector_accuracy) {
     CHECK_MSG(hz == 0.f || clarity < 0.6f, "noise read as voiced");
 }
 
+TEST(pitch_detector_stays_in_range) {
+    // Property: on any input the detector returns 0 (unvoiced) or a pitch inside the requested range, and a
+    // clarity no higher than 1 (the NSDF's maximum). Mixtures of partials, some below the range, plus noise.
+    modules::PitchDetector d;
+    d.prepare(2048);
+    uint32_t seed = 12345;
+    auto rnd = [&seed]() { seed = seed * 1664525u + 1013904223u; return double(seed >> 8) / double(1u << 24); };
+    int bad = 0, voiced = 0;
+    for (int trial = 0; trial < 3000; ++trial) {
+        const int W = trial % 2 ? 1024 : 2048;
+        const float lo = W == 2048 ? 70.f : 100.f, hi = 1000.f;
+        std::vector<float> x(static_cast<size_t>(W));
+        const int parts = 1 + int(rnd() * 4);
+        double f[4], a[4], p[4];
+        for (int k = 0; k < parts; ++k) { f[k] = 30.0 + rnd() * 1500.0; a[k] = rnd(); p[k] = rnd() * 6.28; }
+        if (trial % 3 == 0) { f[0] = lo * (0.80 + 0.19 * rnd()); a[0] = 1.0; }   // a strong partial just below the range
+        const double noise = rnd() * 0.3;
+        for (int i = 0; i < W; ++i) {
+            double v = 0;
+            for (int k = 0; k < parts; ++k) v += a[k] * std::sin(2 * kPi * f[k] * i / 44100.0 + p[k]);
+            x[size_t(i)] = float(0.2 * v + noise * (rnd() - 0.5));
+        }
+        float clarity = 0.f;
+        const float f0 = d.detect(x.data(), W, 44100.0, lo, hi, clarity);
+        if (f0 > 0.f) ++voiced;
+        if (clarity > 1.0001f || (f0 > 0.f && (f0 < lo * 0.999f || f0 > hi * 1.001f))) {
+            if (++bad <= 3) std::printf("    trial %d (W %d): f0 %.2f Hz, clarity %.3f\n", trial, W, double(f0), double(clarity));
+        }
+    }
+    std::printf("    %d windows voiced, %d out of range\n", voiced, bad);
+    CHECK(bad == 0);
+}
+
 TEST(pitch_corrects_sharp_note_to_nearest_semitone) {
     auto e = pitchEngine();
     settle(*e);
@@ -432,6 +465,24 @@ TEST(morph_hard_tune_engages_pitch) {
     const double out = measureF0(L, size_t(SR * 1.0), int(SR * 0.5), 400, 480);
     std::printf("    wheel at Hard Tune (Pitch Corr off): 449 Hz -> %.2f Hz\n", out);
     CHECK(std::fabs(cents(out, 440.0)) < 10.0);
+}
+
+TEST(tracking_morph_without_pitch_adds_no_pitch_latency) {
+    auto latency = [](float mode, bool morph, bool pitch) {
+        auto e = bareEngine(SR);
+        e->params().set(Mode, mode);
+        e->params().set(MorphEnable, morph ? 1.f : 0.f);
+        e->params().set(PitchEnable, pitch ? 1.f : 0.f);
+        e->prepare(SR, 512);
+        settle(*e);
+        return e->latencySamples();
+    };
+    const int trkBare = latency(0.f, false, false), trkMorph = latency(0.f, true, false), trkBoth = latency(0.f, true, true);
+    const int mixBare = latency(1.f, false, false), mixMorph = latency(1.f, true, false);
+    std::printf("    Tracking: bare %d, Morph %d, Morph + Pitch %d; Mix: bare %d, Morph %d samples\n", trkBare, trkMorph, trkBoth, mixBare, mixMorph);
+    CHECK(trkMorph == trkBare);          // Tracking: the wheel alone keeps the lowest latency
+    CHECK(trkBoth > trkBare);            // with Pitch Corr on the corrector runs
+    CHECK(mixMorph > mixBare);           // Mix: the Hard Tune sector stays available with Pitch Corr off
 }
 
 TEST(morph_full_sweep_is_click_free) {

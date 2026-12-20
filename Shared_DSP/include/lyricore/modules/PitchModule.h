@@ -32,7 +32,11 @@ public:
     float detect(const float* x, int window, double sampleRate, float minHz, float maxHz, float& clarity) noexcept;
 
 private:
-    dsp::Fft fft_[2];   // sizes 2*maxWindow and maxWindow (for the Tracking window)
+    // The autocorrelation of a real window of W samples (zero-padded to N = 2W) is computed with half-size complex
+    // FFTs (M = W points), packing even and odd samples into the real and imaginary parts: about half the work of
+    // N-point transforms, same result. One FFT size per window size (the Mix window and the Tracking window).
+    struct Half { dsp::Fft fft; std::vector<float> cosN, sinN; };   // twiddles e^{-j 2 pi k / N}, k = 0..M
+    Half half_[2];
     std::vector<float> re_, im_, nsdf_;
 };
 

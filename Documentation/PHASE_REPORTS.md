@@ -384,3 +384,56 @@ Owner's recordings rendered through the MPC plugin build (`host_sim render`): Tr
 ### Next step: Phase 8, Tracking and Mix modes
 Final latency and CPU tuning.
 
+## Phase 8 — Tracking and Mix modes (complete, 2026-12-20)
+
+### Measured latency, all 55 presets, 44.1 kHz
+| Configuration | Presets | Mix | Tracking |
+|---|---|---|---|
+| No pitch, no clean-up | 26 | 3.0 ms | 0.5 ms |
+| Clean-up on | 5 | 26.2 ms | 6.3 ms |
+| Pitch Corr (or Formant) on | 19 | 30.2 ms | 18.4 ms |
+| Morph Wheel on, Pitch Corr off (Old Radio, Warm And Thick, Airy Lift, Intimate Close) | 4 | 30.2 ms | **0.5 ms** (was 18.4) |
+| Clean-up + Pitch Corr (Bedroom R&B) | 1 | 53.4 ms | 24.2 ms |
+
+The architecture's targets were Tracking ≤ 12 ms and Mix ≤ 30 ms. They are not met with pitch correction on.
+
+### What changed
+* **Morph Wheel in Tracking.**
+  * The wheel's Hard Tune sector can tune with Pitch Corr off, so the wheel kept the pitch corrector, and its 18 ms, ready even in Tracking.
+  * In Tracking the sector now tunes only while Pitch Corr is on, so the wheel alone adds no latency. Mix is unchanged.
+  * The Morph help text says so. Test: `tracking_morph_without_pitch_adds_no_pitch_latency`.
+* **Pitch detector, half the FFT work.**
+  * The autocorrelation of the real analysis window now uses half-size complex FFTs (even/odd packing) instead of full-size ones.
+  * About 10% fewer instructions for whole presets with pitch on (Deep Monster 2.65 → 2.38 G, Melodic Trap 2.69 → 2.42 G, valgrind, Mix + Tracking).
+  * Against the old method on 18,000 windows of the owner's recordings, voiced pitches agree within 0.009 cents.
+  * Average CPU on one Xeon core (Phase 7 bench, back to back): Mix 3.39 → 3.18%, Tracking 2.76 → 2.37%.
+* **Pitch detector bug fixed (it existed before this phase).**
+  * When the best peak was a lobe cut off by the search range (the voice just below the lowest tracked pitch), the parabolic interpolation extrapolated its vertex anywhere. Seen on the owner's recording: 35 Hz with a "clarity" of 5.3 (the maximum is 1).
+  * Separately, plausible-looking values just above the 100 Hz Tracking floor came from voice that was really below it.
+  * These became a voiced pitch and briefly pulled the correction toward a wrong note.
+  * Now only a true local maximum counts. The interpolation is limited to ±half a sample, clarity is capped at 1, and a result outside the requested range is unvoiced.
+  * New property test `pitch_detector_stays_in_range`: 3,000 windows, including partials just below the range. Before the fix, 121 were out of range; after it, 0. The detector now reports about 0.3-0.65% of the owner's Tracking windows as unvoiced. These are voice below the 100 Hz floor, which was mis-measured before.
+
+### Tried and rejected: shorter pitch look-ahead
+* **Goal:** meet 12 ms in Tracking and 30 ms in Mix by reporting a shorter look-ahead: 1.0 period + 96-sample hop in Tracking, 1.0 period in Mix, instead of 1.5 periods.
+* **What the quality measures showed:** pitch accuracy, wobble and harmonicity on synthetic voices (70-330 Hz, ±7 st transposes, ±4 st formant shifts), and the cepstral peak on the owner's recordings, were all the same or slightly better.
+* **Why it was rejected:** the existing `pitch_latency_reported_matches_audio` test failed. The audio did not get earlier (Tracking: 552 samples reported, 800 measured), because the grains simply used older pitch marks. The quality measures could not see timing.
+* **Consequence if shipped:** vocals would sit about 5 ms late after the host's delay compensation. Reverted.
+* **Conclusion:** PSOLA needs about 1.5-2 periods of the lowest tracked pitch. A real 12 ms Tracking mode needs a different shifter for monitoring (resampling, about 5-10 ms, formants follow the pitch) or a higher floor. That is listed as an option below.
+
+### What was tested
+| Suite | Result |
+|---|---|
+| Core (`lyricore_tests`), Release / ASan+UBSan / TSan | 75 / 75 / 2 tests, 0 failed |
+| ARM cross-compile (aarch64, armv7, -Werror) | clean |
+| Desktop plugin tests / VST3 host check | 378 / 45 checks, 0 failed |
+| MPC: SDK build + validator; host simulator at 32/128/512; page previews; MPC tests | 0 errors / PASS ×3 / 0 problems / 557 checks |
+
+### Remaining problems
+1. Tracking latency with pitch on is 18.4 ms, not the 12 ms target, and Mix with Clean-up + Pitch is 53 ms. Both work with host delay compensation; for live monitoring, Tracking without pitch is 0.5 ms.
+2. **Option for the owner:** a "Low latency" pitch shifter for Tracking (about 5-10 ms; formants move with the pitch; transposition and formant shift limited). This would add one parameter.
+3. Whether the MPC re-reads the latency when Mode changes is still open, and needs the MPC One G2.
+4. The user manual's latency table, delivered earlier, should be updated with the figures above.
+
+### Next step: Phase 9, platform builds
+

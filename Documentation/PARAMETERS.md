@@ -283,7 +283,7 @@ Generated from `Shared_Parameters/include/lyricore/params/Params.def` by `param_
 
 | # | ID | Name | Range | Default | Flags | Description |
 |---|---|---|---|---|---|---|
-| 170 | `morph.enable` | Morph | Off / On | Off | A | Sound Morph Wheel on/off |
+| 170 | `morph.enable` | Morph | Off / On | Off | A | Sound Morph Wheel on/off. In Tracking mode its Hard Tune sector tunes only while Pitch Corr is on (no added latency) |
 | 171 | `morph.angle` | Morph Angle | 0deg to 360deg | 0deg | A | Position around the wheel (which characters are blended) |
 | 172 | `morph.depth` | Morph Depth | 0% to 100% | 0% | A | Distance from the centre (how far toward the characters) |
 | 173 | `morph.intensity` | Morph Int | 0% to 200% | 100% | A | Scales every morph offset |
