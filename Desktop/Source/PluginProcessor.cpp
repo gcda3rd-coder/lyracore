@@ -1,0 +1,188 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Lyricore Vocal Suite - Copyright (C) 2026 the Lyricore authors (see AUTHORS).
+// Free software under the GNU Affero General Public License v3 or later; see LICENSE.
+#include "PluginProcessor.h"
+
+#include "PluginEditor.h"
+#include "lyricore/presets/Presets.h"
+
+namespace lyricore::desktop {
+
+using namespace params;
+
+LyricoreProcessor::LyricoreProcessor()
+    : AudioProcessor(BusesProperties()
+                         .withInput("Input", juce::AudioChannelSet::stereo(), true)
+                         .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
+      engine_(std::make_unique<engine::Engine>()) {
+    // Host parameters in groups, so automation menus are organised like the plugin.
+    std::vector<std::unique_ptr<juce::AudioProcessorParameterGroup>> groups;
+    for (int g = 0; g < int(Group::Count); ++g)
+        groups.push_back(std::make_unique<juce::AudioProcessorParameterGroup>(
+            juce::String("group") + juce::String(g), groupName(Group(g)), " | "));
+    params_.resize(size_t(kNumParams), nullptr);
+    for (int i = 0; i < kNumParams; ++i) {
+        auto p = std::make_unique<LyricoreParameter>(engine_->params(), ParamId(i));
+        params_[size_t(i)] = p.get();
+        groups[size_t(kParams[i].group)]->addChild(std::move(p));
+    }
+    for (auto& g : groups) addParameterGroup(std::move(g));
+    presets::apply(engine_->params(), 0);
+    currentPreset_ = 0;
+    startTimerHz(15);
+}
+
+LyricoreProcessor::~LyricoreProcessor() { stopTimer(); cancelPendingUpdate(); }
+
+bool LyricoreProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const {
+    const auto in = layouts.getMainInputChannelSet(), out = layouts.getMainOutputChannelSet();
+    if (out != juce::AudioChannelSet::mono() && out != juce::AudioChannelSet::stereo()) return false;
+    return in == out || (in == juce::AudioChannelSet::mono() && out == juce::AudioChannelSet::stereo());
+}
+
+void LyricoreProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
+    engine_->prepare(sampleRate, std::max(1, samplesPerBlock));
+    engineLatency_.store(engine_->latencySamples());
+    setLatencySamples(engine_->latencySamples());
+    bypassDelay_.setSize(2, 1 << 17);   // > the largest possible latency (2.7 s at 192 kHz is far above it)
+    bypassDelay_.clear();
+    bypassWrite_ = 0;
+}
+
+void LyricoreProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) {
+    juce::ScopedNoDenormals noDenormals;
+    for (const auto m : midi) {
+        const auto msg = m.getMessage();
+        if (msg.isNoteOn()) engine_->midiNoteOn(msg.getNoteNumber());
+        else if (msg.isNoteOff()) engine_->midiNoteOff(msg.getNoteNumber());
+        else if (msg.isAllNotesOff() || msg.isAllSoundOff()) engine_->midiAllOff();
+    }
+    if (auto* ph = getPlayHead())
+        if (auto pos = ph->getPosition())
+            if (auto bpm = pos->getBpm()) engine_->setTempo(*bpm);
+
+    const int inCh = getTotalNumInputChannels(), outCh = getTotalNumOutputChannels();
+    if (inCh == 1 && outCh == 2) buffer.copyFrom(1, 0, buffer, 0, 0, buffer.getNumSamples());   // mono in, stereo out
+    const int ch = std::min(2, buffer.getNumChannels());
+    engine_->process(buffer.getArrayOfWritePointers(), ch, buffer.getNumSamples());
+
+    const int lat = engine_->latencySamples();
+    if (lat != engineLatency_.load(std::memory_order_relaxed)) {
+        engineLatency_.store(lat, std::memory_order_relaxed);
+        triggerAsyncUpdate();
+    }
+}
+
+void LyricoreProcessor::processBlockBypassed(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) {
+    // Host bypass: the dry signal, delayed by the reported latency so tracks stay aligned.
+    const int n = buffer.getNumSamples(), lat = getLatencySamples(), size = bypassDelay_.getNumSamples();
+    for (int c = 0; c < std::min(2, buffer.getNumChannels()); ++c) {
+        float* x = buffer.getWritePointer(c);
+        float* d = bypassDelay_.getWritePointer(c);
+        int w = bypassWrite_;
+        for (int i = 0; i < n; ++i) {
+            d[w] = x[i];
+            x[i] = d[(w - lat + size) % size];
+            w = (w + 1) % size;
+        }
+    }
+    bypassWrite_ = (bypassWrite_ + n) % size;
+}
+
+void LyricoreProcessor::handleAsyncUpdate() { setLatencySamples(engineLatency_.load()); }
+
+void LyricoreProcessor::timerCallback() { syncParametersToHost(); }
+
+void LyricoreProcessor::syncParametersToHost() {
+    for (auto* p : params_) p->syncFromState();
+}
+
+juce::AudioProcessorEditor* LyricoreProcessor::createEditor() { return new LyricoreEditor(*this); }
+
+int LyricoreProcessor::getNumPrograms() { return presets::count(); }
+
+void LyricoreProcessor::setCurrentProgram(int index) {
+    if (index >= 0 && index < presets::count()) loadPreset(index);
+}
+
+const juce::String LyricoreProcessor::getProgramName(int index) {
+    return index >= 0 && index < presets::count() ? juce::String(presets::get(index).name) : juce::String();
+}
+
+void LyricoreProcessor::loadPreset(int index) {
+    presets::apply(engine_->params(), index);
+    currentPreset_ = index;
+    syncParametersToHost();
+    updateHostDisplay(ChangeDetails().withProgramChanged(true));
+}
+
+bool LyricoreProcessor::presetEdited() const { return !presets::matches(engine_->params(), currentPreset_); }
+
+std::unique_ptr<juce::XmlElement> LyricoreProcessor::stateToXml() const {
+    auto xml = std::make_unique<juce::XmlElement>("Lyricore");
+    xml->setAttribute("format", 1);
+    xml->setAttribute("preset", presets::get(currentPreset_).name);
+    auto& st = engine_->params();
+    for (int i = 0; i < kNumParams; ++i) {
+        auto* e = xml->createNewChildElement("P");
+        e->setAttribute("id", kParams[i].id);
+        e->setAttribute("v", double(st.get(ParamId(i))));
+    }
+    auto* order = xml->createNewChildElement("CustomOrder");
+    juce::StringArray o;
+    for (int v : engine_->customOrder()) o.add(juce::String(v));
+    order->setAttribute("slots", o.joinIntoString(","));
+    auto* slots = xml->createNewChildElement("MorphSlots");
+    for (int s = 0; s < 8; ++s) {
+        float a = 0, d = 0;
+        if (engine_->morph().loadSlot(s, a, d)) {
+            auto* e = slots->createNewChildElement("Slot");
+            e->setAttribute("index", s);
+            e->setAttribute("angle", double(a));
+            e->setAttribute("depth", double(d));
+        }
+    }
+    return xml;
+}
+
+void LyricoreProcessor::stateFromXml(const juce::XmlElement& xml) {
+    if (!xml.hasTagName("Lyricore")) return;
+    auto& st = engine_->params();
+    st.resetToDefaults();   // settings missing from an older session keep their defaults
+    for (auto* e : xml.getChildWithTagNameIterator("P")) {
+        const int idx = indexOf(e->getStringAttribute("id").toRawUTF8());
+        if (idx >= 0) st.setQuiet(ParamId(idx), float(e->getDoubleAttribute("v", kParams[idx].defaultValue)));
+        // unknown ids (from a newer version) are ignored
+    }
+    if (auto* order = xml.getChildByName("CustomOrder")) {
+        juce::StringArray parts;
+        parts.addTokens(order->getStringAttribute("slots"), ",", "");
+        if (parts.size() == engine::kNumOrderable) {
+            std::array<int, engine::kNumOrderable> o {};
+            for (int i = 0; i < parts.size(); ++i) o[size_t(i)] = parts[i].getIntValue();
+            engine_->setCustomOrder(o);   // ignored unless it is a valid permutation
+        }
+    }
+    if (auto* slots = xml.getChildByName("MorphSlots"))
+        for (auto* e : slots->getChildWithTagNameIterator("Slot"))
+            engine_->morph().storeSlot(e->getIntAttribute("index"), float(e->getDoubleAttribute("angle")),
+                                       float(e->getDoubleAttribute("depth")));
+    const int p = presets::find(xml.getStringAttribute("preset").toRawUTF8());
+    currentPreset_ = p >= 0 ? p : 0;
+}
+
+void LyricoreProcessor::getStateInformation(juce::MemoryBlock& destData) {
+    copyXmlToBinary(*stateToXml(), destData);
+}
+
+void LyricoreProcessor::setStateInformation(const void* data, int sizeInBytes) {
+    if (auto xml = getXmlFromBinary(data, sizeInBytes)) {
+        stateFromXml(*xml);
+        syncParametersToHost();
+        updateHostDisplay(ChangeDetails().withProgramChanged(true));
+    }
+}
+
+} // namespace lyricore::desktop
+
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new lyricore::desktop::LyricoreProcessor(); }

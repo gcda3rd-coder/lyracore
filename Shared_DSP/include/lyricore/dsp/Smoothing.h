@@ -12,6 +12,8 @@
 // it keeps the current value so a rate change never jumps.
 #pragma once
 
+#include <functional>
+
 #include <cmath>
 
 namespace lyricore::dsp {
@@ -24,7 +26,7 @@ public:
     }
     void setImmediate(float v) noexcept { current_ = target_ = v; countdown_ = 0; step_ = 0.f; }
     void setTarget(float v) noexcept {
-        if (v == target_) return;
+        if (std::equal_to<float>()(v, target_)) return;   // exact: a repeated value restarts nothing
         setTargetAndRestart(v);
     }
     float next() noexcept {
@@ -64,7 +66,7 @@ public:
     }
     void setImmediate(float gain) noexcept { current_ = target_ = gain; countdown_ = 0; }
     void setTarget(float gain) noexcept {
-        if (gain == target_) return;
+        if (std::equal_to<float>()(gain, target_)) return;
         target_ = gain;
         restart();
     }

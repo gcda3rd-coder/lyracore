@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Lyricore Vocal Suite - Copyright (C) 2026 the Lyricore authors (see AUTHORS).
+// Free software under the GNU Affero General Public License v3 or later; see LICENSE.
+//
+// Desktop edition (VST3 / AU / Standalone). Holds no DSP: it runs the shared engine, exposes its
+// parameters to the host, reports latency, routes MIDI notes to the pitch engine's MIDI guide, saves
+// and restores sessions, and offers the factory presets as host programs.
+#pragma once
+
+#include <juce_audio_processors/juce_audio_processors.h>
+
+#include "LyricoreParameter.h"
+#include "lyricore/engine/Engine.h"
+
+#include <memory>
+#include <vector>
+
+namespace lyricore::desktop {
+
+class LyricoreProcessor final : public juce::AudioProcessor, private juce::AsyncUpdater, private juce::Timer {
+public:
+    LyricoreProcessor();
+    ~LyricoreProcessor() override;
+
+    void prepareToPlay(double sampleRate, int samplesPerBlock) override;
+    void releaseResources() override {}
+    bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
+    using juce::AudioProcessor::processBlock;          // keep the double-precision overloads visible
+    using juce::AudioProcessor::processBlockBypassed;
+    void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    void processBlockBypassed(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+
+    juce::AudioProcessorEditor* createEditor() override;
+    // The plugin's own Bypass (latency-aligned crossfade) is the host's bypass switch.
+    juce::AudioProcessorParameter* getBypassParameter() const override { return params_[size_t(params::Bypass)]; }
+    bool hasEditor() const override { return true; }
+
+    const juce::String getName() const override { return "Lyricore"; }
+    bool acceptsMidi() const override { return true; }    // MIDI guide for pitch correction
+    bool producesMidi() const override { return false; }
+    bool isMidiEffect() const override { return false; }
+    double getTailLengthSeconds() const override { return 12.0; }   // longest reverb/delay tail
+
+    // factory presets as host programs
+    int getNumPrograms() override;
+    int getCurrentProgram() override { return currentPreset_; }
+    void setCurrentProgram(int index) override;
+    const juce::String getProgramName(int index) override;
+    void changeProgramName(int, const juce::String&) override {}
+
+    void getStateInformation(juce::MemoryBlock& destData) override;
+    void setStateInformation(const void* data, int sizeInBytes) override;
+
+    // for the editor (message thread)
+    engine::Engine& engine() noexcept { return *engine_; }
+    LyricoreParameter& param(params::ParamId id) noexcept { return *params_[size_t(id)]; }
+    void loadPreset(int index);                     // also tells the host about every changed value
+    int currentPreset() const noexcept { return currentPreset_; }
+    bool presetEdited() const;
+    void syncParametersToHost();                    // pushes engine-written values to host + UI
+
+    // state as XML (used by save/restore and tests)
+    std::unique_ptr<juce::XmlElement> stateToXml() const;
+    void stateFromXml(const juce::XmlElement& xml);
+
+private:
+    void handleAsyncUpdate() override;   // latency changes reported on the message thread
+    void timerCallback() override;
+
+    std::unique_ptr<engine::Engine> engine_;
+    std::vector<LyricoreParameter*> params_;   // owned by AudioProcessor
+    std::atomic<int> engineLatency_ { 0 };
+    int currentPreset_ = 0;
+    juce::AudioBuffer<float> bypassDelay_;     // keeps bypass sample-aligned with the reported latency
+    int bypassWrite_ = 0;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(LyricoreProcessor)
+};
+
+} // namespace lyricore::desktop

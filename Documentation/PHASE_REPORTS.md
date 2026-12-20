@@ -288,3 +288,41 @@ Tools/render.cpp, CMakeLists.txt, Build_Scripts/build_and_test.sh, .github/workf
 
 ### Next step: Phase 6, desktop interface
 JUCE VST3 / AU / Standalone wrapper and the full interface (pages, meters, Morph Wheel, preset browser).
+
+## Phase 6 — Desktop interface (complete, 2026-12-20)
+
+Resumed at the owner's request on 2026-12-20 after a pause.
+
+### What was built
+* **JUCE desktop edition** (JUCE 9.0.7 under its AGPLv3 option), `Desktop/`. It builds on Linux as VST3 and Standalone; AU is configured for macOS.
+* **Processor.**
+  * 176 host parameters, backed by the engine's ParameterState and grouped like the plugin.
+  * Latency is reported to the host. MIDI notes drive the MIDI guide.
+  * Session save/restore uses quiet restores.
+  * The 55 presets are exposed as host programs.
+  * Host bypass is the plugin's own Bypass, so gain matching and latency are kept.
+* **Interface.**
+  * Main page: Morph Wheel, pitch readout and the main controls.
+  * Seven pages generated from the parameter definitions: Pitch, Clean-up, EQ & De-ess, Dynamics, Colour, Space, Output.
+  * Meters: input/output, GR for FET, opto, de-esser and limiter, Auto Input and Rider.
+  * Preset browser that shows "(edited)".
+  * Header with Mode, Oversample, Bypass, Gain Match and latency.
+* Screenshots of all eight pages are in `Documentation/screenshots/`.
+
+### Fixed on resuming
+* The host sees 177 parameters, because JUCE adds the VST3 program-change parameter. The host check now excludes parameters the host adds, and the state round trip is exact.
+* The labels for the Mode and Oversample drop-downs were clipped at the top of the window. They now use the full header height.
+* Compiler warnings about hidden double-precision `processBlock` overloads are fixed.
+
+### What was tested
+| Suite | Result |
+|---|---|
+| Core (`lyricore_tests`) | 73 tests, 0 failed |
+| Plugin (`lyricore_plugin_tests`, editor under xvfb) | 386 checks, 0 failed |
+| Host check: built VST3 loaded through JUCE's VST3 host. Covers scan, 44.1/48/96 kHz, block sizes 1-4096, automation, editor, two instances, state round trip | 45 checks, 0 failed |
+
+### Remaining problems
+1. pluginval has not been run. Running the downloaded validator was blocked in this build environment, so it is a release step (Phase 10) on a Windows or macOS machine.
+2. The macOS AU and Windows VST3 binaries are not built yet. They need those systems or CI (Phase 9).
+
+### Next step: Phase 7, MPC interface
