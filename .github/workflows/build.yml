@@ -129,3 +129,27 @@ jobs:
         with:
           name: Lyricore-MPC
           path: Akai_MPC/Lyricore/dist/
+
+  # One-click downloads: each successful run becomes a GitHub release with a zip per system; the newest is always
+  # at https://github.com/<owner>/<repo>/releases/latest/download/Lyricore-desktop-Windows.zip (and macOS, Linux, MPC).
+  release:
+    needs: [desktop, mpc]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+      - name: Zip each system
+        run: |
+          cd art
+          for d in */; do d=${d%/}; (cd "$d" && zip -qr "../../$d.zip" .); done
+          ls -la ..
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="build-${{ github.run_number }}"
+          gh release create "$tag" Lyricore-*.zip --repo "${{ github.repository }}" --title "Lyricore build ${{ github.run_number }}" \
+            --notes "Windows, macOS, Linux and Akai MPC builds of ${{ github.sha }}. Unzip; copy the .vst3 folder to your VST3 plug-ins folder (Windows: C:\Program Files\Common Files\VST3)." --latest
