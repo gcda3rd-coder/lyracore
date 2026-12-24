@@ -138,6 +138,12 @@ std::unique_ptr<juce::XmlElement> LyricoreProcessor::stateToXml() const {
     juce::StringArray o;
     for (int v : engine_->customOrder()) o.add(juce::String(v));
     order->setAttribute("slots", o.joinIntoString(","));
+    auto* view = xml->createNewChildElement("View");
+    view->setAttribute("eqRange", view_.eqRangeDb);
+    view->setAttribute("speed", view_.speed);
+    view->setAttribute("tilt", double(view_.tilt));
+    view->setAttribute("peak", view_.peakHold);
+    view->setAttribute("spectrum", view_.showSpectrum);
     auto* slots = xml->createNewChildElement("MorphSlots");
     for (int s = 0; s < 8; ++s) {
         float a = 0, d = 0;
@@ -168,6 +174,15 @@ void LyricoreProcessor::stateFromXml(const juce::XmlElement& xml) {
             for (int i = 0; i < parts.size(); ++i) o[size_t(i)] = parts[i].getIntValue();
             engine_->setCustomOrder(o);   // ignored unless it is a valid permutation
         }
+    }
+    if (auto* v = xml.getChildByName("View")) {
+        const int r = v->getIntAttribute("eqRange", 12);
+        view_.eqRangeDb = (r == 3 || r == 6 || r == 12 || r == 24) ? r : 12;
+        view_.speed = juce::jlimit(0, 2, v->getIntAttribute("speed", 1));
+        const float t = float(v->getDoubleAttribute("tilt", 0.0));
+        view_.tilt = (t == 3.f || t == 4.5f) ? t : 0.f;
+        view_.peakHold = v->getBoolAttribute("peak", true);
+        view_.showSpectrum = v->getBoolAttribute("spectrum", true);
     }
     if (auto* slots = xml.getChildByName("MorphSlots"))
         for (auto* e : slots->getChildWithTagNameIterator("Slot"))

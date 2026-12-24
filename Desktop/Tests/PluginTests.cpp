@@ -11,6 +11,7 @@
 
 #include "PluginEditor.h"
 #include "PluginProcessor.h"
+#include "ui/Visuals.h"
 #include "lyricore/presets/Presets.h"
 
 #include <cstdio>
@@ -212,6 +213,93 @@ void testRealtimeSafety() {
     CHECK(finite);
 }
 
+
+// The precise displays: the analyser reads frequencies and levels exactly, the EQ zooms and nudges precisely,
+// and the display settings are saved with the session (they never change the sound).
+void testVisuals() {
+    std::printf("visuals\n");
+    const double sr = 48000.0;
+    const int N = 16384, pts = 1200;
+    auto sine = [&](std::vector<float>& x, double f, double amp) {
+        for (int i = 0; i < N; ++i) x[size_t(i)] += float(amp * std::sin(2.0 * juce::MathConstants<double>::pi * f * i / sr));
+    };
+    auto peakAt = [&](const std::vector<float>& s, float lo, float hi) {
+        int best = -1;
+        for (int k = 0; k < pts; ++k) {
+            const float f = SpectrumAnalyser::frequencyAt(k, pts);
+            if (f >= lo && f <= hi && (best < 0 || s[size_t(k)] > s[size_t(best)])) best = k;
+        }
+        return best;
+    };
+    SpectrumAnalyser an;
+    for (double f : { 41.2, 98.0, 440.0, 3150.0, 12000.0 }) {   // low E, vocal body, A4, presence, air
+        std::vector<float> x(size_t(N), 0.f);
+        sine(x, f, 0.5);   // -6 dBFS
+        const auto s = an.analyse(x.data(), x.data(), sr, pts);
+        const int k = peakAt(s, 20.f, 20000.f);
+        const float fk = SpectrumAnalyser::frequencyAt(k, pts);
+        CHECK(std::abs(std::log2(fk / float(f))) < 0.01f);   // within 1/100 octave (~0.7%)
+        CHECK(std::abs(s[size_t(k)] - (-6.02f)) < 1.6f);     // level within 1.6 dB (Hann scalloping)
+    }
+    {   // two low notes 12 Hz apart are told apart (the old 4096-point analyser blurred them into one)
+        std::vector<float> x(size_t(N), 0.f);
+        sine(x, 100.0, 0.25); sine(x, 112.0, 0.25);
+        const auto s = an.analyse(x.data(), x.data(), sr, pts);
+        const int a = peakAt(s, 95.f, 105.f), b = peakAt(s, 107.f, 117.f), mid = peakAt(s, 105.5f, 106.5f);
+        CHECK(a >= 0 && b >= 0 && mid >= 0);
+        CHECK(s[size_t(mid)] < s[size_t(a)] - 3.f && s[size_t(mid)] < s[size_t(b)] - 3.f);
+    }
+    {   // tilt: +4.5 dB per octave above 1 kHz
+        std::vector<float> x(size_t(N), 0.f);
+        sine(x, 4000.0, 0.5);
+        LyricoreProcessor p;
+        p.setPlayConfigDetails(2, 2, sr, 512);
+        p.prepareToPlay(sr, 512);
+        EqGraph eq(p);
+        eq.setSize(1000, 300);
+        // zoom: +/-6 dB fills the height, so 3 dB is a quarter of it
+        eq.setRangeDb(6);
+        CHECK(std::abs(eq.yForDb(3.f) - 75.f) < 0.01f && std::abs(eq.dbForY(75.f) - 3.f) < 0.01f);
+        eq.setRangeDb(24);
+        CHECK(std::abs(eq.yForDb(12.f) - 75.f) < 0.01f);
+        eq.setRangeDb(7);   // only 3, 6, 12 or 24 exist
+        CHECK(eq.rangeDb() == 12.f);
+        // keyboard nudges: band 3 to 1 kHz, +0.1 dB, a quarter semitone up, Q x1.05
+        auto& b3 = eq.nodes()[3];
+        b3.freq.set(1000.f); b3.gain.set(2.0f); b3.q.set(1.0f);
+        eq.nudge(3, 0.f, 0.1f, 1.f);
+        CHECK(std::abs(b3.gain.get() - 2.1f) < 0.01f);
+        eq.nudge(3, 1.f / 48.f, 0.f, 1.f);
+        CHECK(std::abs(b3.freq.get() - 1000.f * std::pow(2.f, 1.f / 48.f)) < 0.5f);
+        eq.nudge(3, 0.f, 0.f, 1.05f);
+        CHECK(std::abs(b3.q.get() - 1.05f) < 0.01f);
+        // one band's own curve is part of the total, and peaks at its gain
+        CHECK(std::abs(eq.bandDbAt(3, b3.freq.get()) - 2.1f) < 0.05f);
+        CHECK(std::abs(eq.curveDbAt(b3.freq.get()) - eq.bandDbAt(3, b3.freq.get()) - eq.bandDbAt(0, b3.freq.get())
+                       - eq.bandDbAt(7, b3.freq.get()) - [&] { float o = 0; for (int i : { 1, 2, 4, 5, 6 }) o += eq.bandDbAt(i, b3.freq.get()); return o; }()) < 0.01f);
+        // tilt changes only the display
+        SpectrumAnalyser flat, tilted;
+        tilted.setTilt(4.5f);
+        const auto s0 = flat.analyse(x.data(), x.data(), sr, pts);
+        const auto s1 = tilted.analyse(x.data(), x.data(), sr, pts);
+        CHECK(std::abs(s0[600] - s1[600]) < 0.001f);   // analyse() is raw; tilt is applied by update()
+        // display settings round-trip with the session and change nothing else
+        p.viewPrefs() = { 6, 2, 4.5f, false, true };
+        const float before = p.engine().params().get(EqB3Gain);
+        auto xml = p.stateToXml();
+        LyricoreProcessor q;
+        q.stateFromXml(*xml);
+        CHECK(q.viewPrefs().eqRangeDb == 6 && q.viewPrefs().speed == 2 && q.viewPrefs().tilt == 4.5f && !q.viewPrefs().peakHold);
+        CHECK(std::abs(q.engine().params().get(EqB3Gain) - before) < 1e-4f);
+        // older sessions without display settings get the defaults
+        auto old = p.stateToXml();
+        old->removeChildElement(old->getChildByName("View"), true);
+        LyricoreProcessor r;
+        r.stateFromXml(*old);
+        CHECK(r.viewPrefs().eqRangeDb == 12 && r.viewPrefs().speed == 1 && r.viewPrefs().tilt == 0.f);
+    }
+}
+
 void testEditor(const juce::File& snapshotDir) {
     std::printf("editor\n");
     LyricoreProcessor p;
@@ -272,6 +360,7 @@ int main(int argc, char** argv) {
     testCharacterReachesHost();
     testMidiGuide();
     testRealtimeSafety();
+    if (gui) testVisuals();
     if (gui) testEditor(snaps);
     std::printf("\n%d checks, %d failed\n", checks, failures);
     return failures == 0 ? 0 : 1;

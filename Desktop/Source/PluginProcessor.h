@@ -64,6 +64,11 @@ public:
     bool presetEdited() const;
     void syncParametersToHost();                    // pushes engine-written values to host + UI
 
+    // Display settings for the visual EQ (zoom, analyser speed and tilt, peak hold). Saved with the session; they
+    // only change how things are drawn, never the sound. Message thread only.
+    struct ViewPrefs { int eqRangeDb = 12; int speed = 1; float tilt = 0.f; bool peakHold = true; bool showSpectrum = true; };
+    ViewPrefs& viewPrefs() noexcept { return view_; }
+
     // state as XML (used by save/restore and tests)
     std::unique_ptr<juce::XmlElement> stateToXml() const;
     void stateFromXml(const juce::XmlElement& xml);
@@ -77,6 +82,7 @@ private:
     std::vector<LyricoreParameter*> params_;   // owned by AudioProcessor
     std::atomic<int> engineLatency_ { 0 };
     int currentPreset_ = 0;
+    ViewPrefs view_;
     juce::AudioBuffer<float> bypassDelay_;     // keeps bypass sample-aligned with the reported latency
     int bypassWrite_ = 0;
 

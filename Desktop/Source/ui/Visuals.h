@@ -16,6 +16,7 @@
 #include "Theme.h"
 #include "lyricore/dsp/Fft.h"
 
+#include <array>
 #include <functional>
 #include <memory>
 #include <vector>
@@ -37,21 +38,44 @@ struct PBind {
 
 PBind bind(LyricoreProcessor& p, const char* id);
 
-// Log-frequency spectrum of the newest samples of a tap, smoothed for display (fast rise, slow fall).
+// Log-frequency spectrum of the newest samples of a tap, for display.
+// Three FFT sizes are used so every part of the range is sharp without making the display sluggish: 16384 points
+// below 320 Hz (about 3 Hz per bin at 48 kHz, so the low end isn't blocky), 4096 up to 2.5 kHz and 2048 above
+// (faster response where detail is finer anyway). Each display point reads its frequency exactly: between bins it
+// interpolates, across several bins it takes the loudest, so peaks are never smeared away. Hann window, scaled so
+// a full-scale sine reads 0 dBFS.
 class SpectrumAnalyser {
 public:
-    explicit SpectrumAnalyser(int fftOrder = 12);
-    // Updates and returns the smoothed magnitude (dBFS) at `points` log-spaced frequencies 20 Hz .. 20 kHz.
+    enum class Speed { Fast = 0, Medium = 1, Slow = 2 };
+    SpectrumAnalyser();
+    // Updates and returns the smoothed magnitude (dBFS, tilt applied) at `points` log-spaced frequencies from
+    // 20 Hz to 20 kHz (point k is at frequencyAt(k, points)).
     const std::vector<float>& update(const AnalyserTap& tap, double sampleRate, int points, float dtSeconds);
+    const std::vector<float>& peaks() const noexcept { return peak_; }     // peak-hold line (same points)
+    void setSpeed(Speed s) noexcept { speed_ = s; }
+    void setTilt(float dbPerOctave) noexcept { tilt_ = dbPerOctave; }       // 0, 3 or 4.5, pivot at 1 kHz
+    static float frequencyAt(int k, int points) noexcept;
+    // One analysis without smoothing (tests): dBFS at each point.
+    std::vector<float> analyse(const float* L, const float* R, double sampleRate, int points);
 
 private:
-    int n_;
-    dsp::Fft fft_;
-    std::vector<float> window_, re_, im_, l_, r_, smoothed_;
+    struct Res {
+        int n = 0;
+        dsp::Fft fft;
+        std::vector<float> window, re, im, power;
+    };
+    void transform(Res& r, const float* L, const float* R, int available);
+    float readAt(double sr, float f, float fLo, float fHi) const;
+    std::array<Res, 3> res_;
+    std::vector<float> l_, r_, smoothed_, out_, peak_, peakAge_;
+    Speed speed_ = Speed::Medium;
+    float tilt_ = 0.f;
 };
 
-// The visual EQ: 20 Hz - 20 kHz, +/-24 dB. Nodes: low cut, bands 1-4, high cut (6 handles), dynamic EQ 1-2
-// (dashed, show their live gain) and the de-esser's two bands (shaded, show their live reduction).
+// The visual EQ: 20 Hz - 20 kHz, zoomable to +/-3, 6, 12 or 24 dB. Nodes: low cut, bands 1-6, high cut, dynamic
+// EQ 1-2 (dashed, show their live gain) and the de-esser's two bands (shaded, show their live reduction).
+// Precise control: Shift or Ctrl drag = fine (1/10 speed); Alt + drag up/down = width (Q); Alt + click = reset;
+// double-click = type exact values; click a band then arrow keys to nudge it (Shift = bigger steps), +/- for Q.
 class EqGraph final : public juce::Component, public juce::SettableTooltipClient, private juce::Timer {
 public:
     explicit EqGraph(LyricoreProcessor& p);
@@ -61,15 +85,26 @@ public:
     void mouseDrag(const juce::MouseEvent&) override;
     void mouseUp(const juce::MouseEvent&) override;
     void mouseMove(const juce::MouseEvent&) override;
+    void mouseExit(const juce::MouseEvent&) override;
     void mouseDoubleClick(const juce::MouseEvent&) override;
     void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+    bool keyPressed(const juce::KeyPress&) override;
 
     // geometry (public for tests)
     float xForFreq(float f) const;
     float freqForX(float x) const;
     float yForDb(float db) const;
     float dbForY(float y) const;
-    float curveDbAt(float freq) const;   // total static EQ response (low/high cut + 4 bands) at freq
+    float curveDbAt(float freq) const;   // total static EQ response (low/high cut + 6 bands) at freq
+    float bandDbAt(int node, float freq) const;   // one band's own response
+    float rangeDb() const noexcept { return float(proc_.viewPrefs().eqRangeDb); }
+    void setRangeDb(int db);
+    int selected() const noexcept { return selected_; }
+    void select(int node) { selected_ = node; repaint(); }
+    // value nudges used by the keyboard (public for tests): octaves, dB, Q factor
+    void nudge(int node, float octaves, float db, float qFactor);
+    // drags in "fine" mode move this much of the mouse distance
+    static constexpr float kFine = 0.1f;
 
     struct Node {
         juce::String name;
@@ -78,17 +113,33 @@ public:
         int kind = 0;   // 0 band, 1 low cut, 2 high cut, 3 dynamic EQ, 4 de-esser
     };
     std::vector<Node>& nodes() noexcept { return nodes_; }
+    SpectrumAnalyser& analyserOut() noexcept { return specOut_; }
 
 private:
+    struct Chip { juce::String label; juce::Rectangle<float> r; std::function<bool()> on; std::function<void()> click; };
     void timerCallback() override;
     int hit(juce::Point<float>) const;
     juce::Point<float> nodePos(const Node&) const;
     double sr() const;
+    void layoutChips();
+    void rebuildCurves();
+    void openEditor(int node);
+    juce::String describe(const Node& n) const;
+    void applyViewPrefs();
     LyricoreProcessor& proc_;
     std::vector<Node> nodes_;
     SpectrumAnalyser specIn_, specOut_;
     std::vector<float> in_, out_;
-    int drag_ = -1, hover_ = -1;
+    std::vector<Chip> chips_;
+    int drag_ = -1, hover_ = -1, selected_ = -1;
+    bool altDrag_ = false, moved_ = false;
+    juce::Point<float> dragStart_;
+    float startFreq_ = 0.f, startGain_ = 0.f, startQ_ = 1.f;
+    float cursorX_ = -1.f, cursorY_ = -1.f;
+    // cached curves (rebuilt only when a value or the size changes)
+    juce::Path curve_, fill_;
+    std::vector<juce::Path> bandFills_;
+    juce::String curveKey_;
     PBind eqOn_, deqOn_, dssOn_;
 };
 
@@ -103,6 +154,8 @@ public:
     void mouseDown(const juce::MouseEvent&) override;
     void mouseDrag(const juce::MouseEvent&) override;
     void mouseUp(const juce::MouseEvent&) override;
+    void mouseMove(const juce::MouseEvent&) override;
+    void mouseExit(const juce::MouseEvent&) override;
     float thresholdDb() const;
     float ratio() const;
     float knee() const;
@@ -115,7 +168,7 @@ private:
     Kind kind_;
     PBind amount_, ratioSel_, outGain_, inGain_, mode_;
     std::vector<float> histIn_, histGr_;
-    float inNow_ = -120.f;
+    float inNow_ = -120.f, hoverIn_ = -1000.f;
     bool dragging_ = false;
 };
 
