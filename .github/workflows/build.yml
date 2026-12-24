@@ -1,0 +1,119 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Release builds (Phase 9): the desktop edition (VST3 + Standalone, AU on macOS) on Windows, macOS and Linux, tested on
+# each platform (plugin tests, VST3 host check, pluginval), and the Akai MPC edition (standalone MPC + MPC desktop
+# software libraries, cross-compiled with zig). Download the builds from the run's Artifacts.
+# Run it by hand (Actions > build > Run workflow) or push a tag such as v0.9.0.
+name: build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: Windows
+            exe: .exe
+          - os: macos-latest
+            name: macOS
+            exe: ""
+          - os: ubuntu-22.04
+            name: Linux
+            exe: ""
+    runs-on: ${{ matrix.os }}
+    env:
+      ART: build/Desktop/Lyricore_artefacts/Release
+      TESTS: build/Desktop/lyricore_plugin_tests_artefacts/Release
+      HOSTCHECK: build/Desktop/lyricore_host_check_artefacts/Release
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux packages for JUCE
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libasound2-dev libjack-jackd2-dev libx11-dev libxrandr-dev libxinerama-dev \
+            libxcursor-dev libxi-dev libxtst-dev libxcomposite-dev libfreetype6-dev libfontconfig1-dev libgtk-3-dev xvfb
+
+      - name: Configure (downloads JUCE 9.0.7)
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DLYRICORE_BUILD_DESKTOP=ON \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15
+
+      - name: Build plugin, core tests, plugin tests and host check
+        run: |
+          cmake --build build --config Release --parallel 4 --target Lyricore_VST3 Lyricore_Standalone \
+            lyricore_tests lyricore_plugin_tests lyricore_host_check
+
+      - name: Build AU (macOS)
+        if: runner.os == 'macOS'
+        run: cmake --build build --config Release --parallel 4 --target Lyricore_AU
+
+      - name: Core tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Plugin tests (processor + editor)
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a "$TESTS/lyricore_plugin_tests"; else "$TESTS/lyricore_plugin_tests${{ matrix.exe }}"; fi
+
+      - name: VST3 host check
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a "$HOSTCHECK/lyricore_host_check" "$ART/VST3/Lyricore.vst3";
+          else "$HOSTCHECK/lyricore_host_check${{ matrix.exe }}" "$ART/VST3/Lyricore.vst3"; fi
+
+      - name: pluginval (strictness 10)
+        run: |
+          curl -fsSL -o pluginval.zip "https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_${{ matrix.name }}.zip"
+          unzip -q pluginval.zip -d pluginval
+          case "$RUNNER_OS" in
+            macOS)   PV=pluginval/pluginval.app/Contents/MacOS/pluginval ;;
+            Windows) PV=pluginval/pluginval.exe ;;
+            *)       PV="xvfb-run -a pluginval/pluginval" ;;
+          esac
+          $PV --strictness-level 10 --timeout-ms 900000 --output-dir pluginval-logs --validate "$ART/VST3/Lyricore.vst3"
+          if [ "$RUNNER_OS" = macOS ]; then
+            $PV --strictness-level 10 --timeout-ms 900000 --output-dir pluginval-logs --validate "$ART/AU/Lyricore.component"
+          fi
+
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p out
+          cp -R "$ART/VST3" out/ 2>/dev/null || true
+          cp -R "$ART/Standalone" out/ 2>/dev/null || true
+          cp -R "$ART/AU" out/ 2>/dev/null || true
+          cp -R pluginval-logs out/ 2>/dev/null || true
+          cp LICENSE README.md out/
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Lyricore-desktop-${{ matrix.name }}
+          path: out/
+
+  mpc:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ziglang
+      - name: MPC Plugin SDK (pinned)
+        run: |
+          git clone https://github.com/inmusic-software/mpc-plugin-builder-sdk ../mpc-sdk
+          git -C ../mpc-sdk checkout 0e1866d2bb7d7527b4a1bde532aa754516bd0544
+      - name: Build, validate, host simulator, MPC tests, desktop-library checks, zips
+        run: MPC_SDK="$PWD/../mpc-sdk" Akai_MPC/build_mpc.sh --desktop --package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lyricore-MPC
+          path: Akai_MPC/Lyricore/dist/

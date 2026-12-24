@@ -437,3 +437,72 @@ The architecture's targets were Tracking ≤ 12 ms and Mix ≤ 30 ms. They are n
 
 ### Next step: Phase 9, platform builds
 
+
+## Phase 9 — Platform builds (complete, 2026-12-24)
+
+### What was built
+| Build | How | Status here |
+|---|---|---|
+| Linux VST3 + Standalone (x86-64) | JUCE 9.0.7, GCC | Built and tested (plugin tests, host check, pluginval) |
+| MPC standalone, arm64 + arm32 | MPC SDK 1.2 (`0e1866d`), zig 0.17.1 | Built, validator clean, host simulator, MPC tests |
+| **MPC desktop software**: macOS Apple silicon, macOS Intel, Windows x64, Windows ARM64 (new) | `build_mpc.sh --desktop` → SDK `build.py --desktop`, zig cross-compile | Built and checked without loading (see below). Cannot be run here: the MPC software exists only for macOS and Windows |
+| Windows VST3 + Standalone (MSVC) | `.github/workflows/build.yml` (new) | **Not built here.** Workflow prepared, not run (not pushed) |
+| macOS VST3 + AU + Standalone (universal) | same workflow | **Not built here.** Same reason |
+
+### MPC desktop libraries
+* All four built from the same source as the hardware build. Each is a single file with the C++ runtime linked in. The Windows DLLs import only `KERNEL32.dll` and the Universal CRT (part of Windows 10 and 11), so no extra runtime is needed.
+* **Problem found in the SDK's default desktop build:** the macOS libraries were marked "minimum macOS 15.0". zig defaults to the newest macOS it knows, and macOS refuses to load a library marked for a newer version than the one running. Such a build would load only on macOS 15 and later. Their install name was also the absolute path of the build folder on this machine.
+* **Fix, without changing the SDK:** `Akai_MPC/zig_desktop.sh` is passed to the SDK as its zig. It adds a minimum version (11.0 for Apple silicon, 10.15 for Intel) and a bundle-relative install name, and passes everything else through unchanged.
+* **New check `Akai_MPC/tests/check_desktop_libs.py`,** run by `build_mpc.sh --desktop`:
+  * each platform is listed in the built `plugin.json`;
+  * each file has the right format and CPU, and exports `VSTPluginMain`;
+  * the macOS minimum version is 11.0 / 10.15 or lower, and the install name is not a build-machine path;
+  * the Windows DLLs need only system DLLs.
+  * It fails on the SDK's default output (2 of 4 failed: minimum macOS 15.0) and passes with the wrapper (4 of 4).
+* **Packaging:**
+  * The SDK's packager leaves unsigned desktop libraries out of a shared zip. Windows needs an Authenticode certificate; macOS needs a Developer ID and notarization, which need a Mac.
+  * So `--package` now makes two zips: `lyricore-<v>-mpc.zip` (standalone MPCs) and `lyricore-<v>-mpc-and-desktop-unsigned.zip` (also the desktop libraries, for testing).
+  * INSTALL.txt in the second zip has the macOS unblock command. MPC desktop software 3.10.2 or later is needed.
+
+### Why the Windows and macOS VST3 cannot be built here
+* **Windows:**
+  * JUCE 9 removed MinGW support (JUCE `BREAKING_CHANGES.md`: "MinGW can no longer be used to build JUCE"), so the zig/MinGW cross-compiler that builds the MPC DLLs cannot build the JUCE plugin.
+  * The supported toolchain is MSVC with the Windows SDK, which runs on Windows. Using it from Linux (clang-cl with a downloaded copy of the MSVC and Windows SDK files) would mean accepting Microsoft's licence on the owner's behalf.
+* **macOS:** JUCE needs Apple's SDK frameworks (Cocoa, AudioUnit, CoreAudio), which are licensed for use on Apple hardware only. No macOS SDK is on this machine.
+* **What is needed:** a GitHub Actions run of `.github/workflows/build.yml`, or the owner's Windows PC or Mac with the build commands in README.md.
+
+### The release workflow `.github/workflows/build.yml` (new; run by hand or on a `v*` tag)
+* **desktop** job, on Windows, macOS and Linux. It builds:
+  * VST3 + Standalone (universal arm64 + x86_64, macOS 10.15+) and the AU on macOS;
+  * the core tests, plugin tests (processor + editor) and the VST3 host check;
+  * pluginval at strictness 10 on the VST3 (and the AU).
+  * The builds and pluginval logs are uploaded.
+* **mpc** job: clones the MPC SDK at the pinned commit and runs `build_mpc.sh --desktop --package`. It uploads both zips.
+* `actionlint` reports no problems for either workflow. It has not run on GitHub, because the repository is not pushed (owner's instruction).
+
+### Also fixed
+* **`ci.yml`, MPC ARM cross-compile job:** it compiled `Shared_DSP` without `-IMorph_Engine/include` and skipped `Morph_Engine/src`. It would have failed on its first run: Engine.cpp includes the Morph Engine header (checked: it does not compile with the old flags). It now matches `build_and_test.sh --cross`.
+* **`build_and_test.sh` has two new options:**
+  * `--desktop` builds the JUCE edition and runs the plugin tests, the host check and pluginval (if `PLUGINVAL` is set);
+  * `--mpc` runs the MPC build with the desktop libraries.
+
+### pluginval, first run
+* pluginval 2.0.0 was built from source here, against JUCE 9.0.4, which it pins (downloading the release binary was blocked).
+* The Linux VST3 at **strictness 10**: **31 of 31 test groups passed, 0 failures**. This includes state restoration, automation, parameter thread safety, editor stress, allocations during process at 3 rates × 5 block sizes, and parameter fuzzing.
+* Built without Steinberg's embedded vstvalidator and without rtcheck (both are optional in pluginval). The auval group applies to macOS only.
+
+### What was tested
+| Suite | Result |
+|---|---|
+| Core tests (Release) | 75 / 75 |
+| Desktop plugin tests / VST3 host check | 378 / 45 checks, 0 failed |
+| pluginval strictness 10 (Linux VST3) | 31 groups, 0 failed (new) |
+| MPC: SDK build + validator; host simulator 32/128/512; page previews; MPC tests | 0 errors, 0 warnings / PASS ×3 / 0 problems / 557 checks |
+| MPC desktop libraries (`check_desktop_libs.py`) | 4 / 4 (new) |
+
+### Remaining problems
+1. **Windows and macOS have not been built or run anywhere.** That includes the JUCE plugin and the MPC desktop libraries. MSVC compilation of the shared code has never run, because `ci.yml` has never run.
+2. **Code signing:** the Windows DLLs and VST3 are not signed (Windows still loads them). The macOS builds are ad-hoc or unsigned. Gatekeeper blocks a downloaded copy until the user runs the `xattr` command, or until it is signed with a Developer ID and notarized on a Mac.
+3. **The MPC One G2 on-device test is still pending** (Phase 7 checklist).
+
+### Next step: Phase 10, testing, optimisation and release

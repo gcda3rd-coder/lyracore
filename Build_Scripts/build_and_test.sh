@@ -2,9 +2,13 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Lyricore Vocal Suite - Copyright (C) 2026 the Lyricore authors (see AUTHORS).
 # Lyricore Vocal Suite - configure, build, test, and regenerate parameter docs.
-# Usage: Build_Scripts/build_and_test.sh [--sanitize] [--cross]
+# Usage: Build_Scripts/build_and_test.sh [--sanitize] [--cross] [--desktop] [--mpc]
 #   --sanitize  also run the suite under ASan+UBSan and the threading tests under TSan
 #   --cross     also compile the shared code for MPC ARM targets (needs: pip install ziglang)
+#   --desktop   also build the JUCE desktop edition (build-desktop/) and run the plugin tests, the VST3 host check and,
+#               if PLUGINVAL=/path/to/pluginval is set, pluginval at strictness 10. JUCE_DIR=/path/to/JUCE uses a local
+#               JUCE 9 instead of downloading 9.0.7. On Linux without a display the GUI tests run under xvfb-run.
+#   --mpc       also run the MPC edition's build and tests with the MPC desktop libraries (needs MPC_SDK)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -35,6 +39,23 @@ for arg in "$@"; do
         done
       done
       rm -rf "$OBJ"
+      ;;
+    --desktop)
+      JUCE_ARG=(); [[ -n "${JUCE_DIR:-}" ]] && JUCE_ARG=(-DLYRICORE_JUCE_DIR="$JUCE_DIR")
+      cmake -S . -B build-desktop $GEN -DCMAKE_BUILD_TYPE=Release -DLYRICORE_BUILD_DESKTOP=ON "${JUCE_ARG[@]}"
+      cmake --build build-desktop --target Lyricore_VST3 Lyricore_Standalone lyricore_plugin_tests lyricore_host_check
+      GUI=(); [[ "$(uname)" == Linux && -z "${DISPLAY:-}" ]] && GUI=(xvfb-run -a)
+      VST3=build-desktop/Desktop/Lyricore_artefacts/Release/VST3/Lyricore.vst3
+      "${GUI[@]}" build-desktop/Desktop/lyricore_plugin_tests_artefacts/Release/lyricore_plugin_tests
+      "${GUI[@]}" build-desktop/Desktop/lyricore_host_check_artefacts/Release/lyricore_host_check "$VST3"
+      if [[ -n "${PLUGINVAL:-}" ]]; then
+        "${GUI[@]}" "$PLUGINVAL" --strictness-level 10 --timeout-ms 900000 --validate "$VST3"
+      else
+        echo "(pluginval skipped: set PLUGINVAL=/path/to/pluginval)"
+      fi
+      ;;
+    --mpc)
+      Akai_MPC/build_mpc.sh --desktop
       ;;
   esac
 done

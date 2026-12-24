@@ -12,8 +12,8 @@ Phases follow Section 16 of the master specification and run in order. Each phas
 | 6 | Desktop interface (JUCE) | **Complete** |
 | 7 | MPC interface (SDK skins, Q-Links) | **Complete** (hardware test pending) |
 | 8 | Tracking and Mix modes (final latency/CPU tuning) | **Complete** (MPC latency re-read needs hardware) |
-| 9 | Platform builds: Windows, macOS, MPC ARM | Next |
-| 10 | Testing, optimisation, release | |
+| 9 | Platform builds: Windows, macOS, MPC ARM | **Complete**: Linux VST3, MPC ARM and MPC desktop libraries built here; Windows/macOS VST3 via `.github/workflows/build.yml` (not run: not pushed) |
+| 10 | Testing, optimisation, release | Next |
 
 ## Requirement coverage by spec section
 

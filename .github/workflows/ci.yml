@@ -52,8 +52,8 @@ jobs:
       - name: Cross-compile shared code for MPC (ARM64 and ARMv7)
         run: |
           for T in aarch64-linux-gnu arm-linux-gnueabihf; do
-            for f in Shared_Parameters/src/*.cpp $(find Shared_DSP/src -name "*.cpp"); do
+            for f in Shared_Parameters/src/*.cpp $(find Shared_DSP/src Morph_Engine/src -name "*.cpp"); do
               python -m ziglang c++ -target "$T" -std=c++17 -O2 -Wall -Wextra -Werror \
-                -IShared_Parameters/include -IShared_DSP/include -c "$f" -o /tmp/out.o
+                -IShared_Parameters/include -IShared_DSP/include -IMorph_Engine/include -c "$f" -o /tmp/out.o
             done
           done
