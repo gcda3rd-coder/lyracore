@@ -19,9 +19,8 @@ jobs:
           - os: windows-latest
             name: Windows
             exe: .exe
-          - os: macos-latest
-            name: macOS
-            exe: ""
+          # macOS removed (Dec 2026): the owner has no Mac, and GitHub's Mac machines kept the builds waiting.
+          # Put it back here to make macOS VST3/AU builds again.
           - os: ubuntu-22.04
             name: Linux
             exe: ""
