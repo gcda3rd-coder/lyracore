@@ -1,0 +1,4 @@
+0cf58999326f76a26cb41c75b1593c22ed183ebdd0b35a379bb7867c68ca98db  ./Lyricore-MPC.zip.part00
+95c0cb4724c57d2419490e6658f65182b61bcbbdd8eaebae3d95ef308de7feaa  ./Lyricore-desktop-Linux.zip.part00
+4692275e3705e84388832c98e63e972f32b1b2f6f877e5be34b4e20380942166  ./Lyricore-desktop-Linux.zip.part01
+4edb0ee498d8acf78246530589791ec3443422f74e5ef92e2cd7bfd66622c0eb  ./Lyricore-desktop-Windows.zip.part00
