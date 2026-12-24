@@ -41,11 +41,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ninja-build libasound2-dev libjack-jackd2-dev libx11-dev libxrandr-dev libxinerama-dev \
-            libxcursor-dev libxi-dev libxtst-dev libxcomposite-dev libfreetype6-dev libfontconfig1-dev libgtk-3-dev xvfb
+            libxcursor-dev libxi-dev libxtst-dev libxcomposite-dev libfreetype6-dev libfontconfig1-dev libgtk-3-dev xvfb gdb
 
       - name: Configure (downloads JUCE 9.0.7)
         run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DLYRICORE_BUILD_DESKTOP=ON \
+          # -g: symbols so a crash in a test shows where it happened (the release zips are stripped by package_release.sh)
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DLYRICORE_BUILD_DESKTOP=ON -DCMAKE_CXX_FLAGS=-g \
             -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15
 
       - name: Build plugin, core tests, plugin tests and host check
@@ -72,13 +73,14 @@ jobs:
       - name: pluginval (strictness 10)
         run: |
           curl -fsSL -o pluginval.zip "https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_${{ matrix.name }}.zip"
-          unzip -q pluginval.zip -d pluginval
+          if command -v unzip >/dev/null; then unzip -q pluginval.zip -d pluginval; else 7z x -y -opluginval pluginval.zip >/dev/null; fi
+          # a crash prints a backtrace of every thread (gdb on Linux, lldb on macOS)
           case "$RUNNER_OS" in
-            macOS)   PV=pluginval/pluginval.app/Contents/MacOS/pluginval ;;
+            macOS)   PV="lldb --batch -o run -k 'thread backtrace all' -k 'quit 1' -- pluginval/pluginval.app/Contents/MacOS/pluginval" ;;
             Windows) PV=pluginval/pluginval.exe ;;
-            *)       PV="xvfb-run -a pluginval/pluginval" ;;
+            *)       PV="xvfb-run -a gdb -q -batch -return-child-result -ex run -ex 'thread apply all bt 30' --args pluginval/pluginval" ;;
           esac
-          $PV --strictness-level 10 --timeout-ms 900000 --output-dir pluginval-logs --validate "$ART/VST3/Lyricore.vst3"
+          eval "$PV" --strictness-level 10 --timeout-ms 900000 --output-dir pluginval-logs --validate "$ART/VST3/Lyricore.vst3"
           if [ "$RUNNER_OS" = macOS ]; then
             # macOS only finds Audio Units that are installed, so install the AU for the user first and let macOS register it
             mkdir -p ~/Library/Audio/Plug-Ins/Components
@@ -86,7 +88,7 @@ jobs:
             killall -9 AudioComponentRegistrar 2>/dev/null || true
             sleep 5
             auval -a | grep -i lyricore || true
-            $PV --strictness-level 10 --timeout-ms 900000 --output-dir pluginval-logs --validate ~/Library/Audio/Plug-Ins/Components/Lyricore.component
+            eval "$PV" --strictness-level 10 --timeout-ms 900000 --output-dir pluginval-logs --validate ~/Library/Audio/Plug-Ins/Components/Lyricore.component
           fi
 
       - name: Collect
