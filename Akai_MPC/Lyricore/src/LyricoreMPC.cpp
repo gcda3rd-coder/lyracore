@@ -214,7 +214,7 @@ private:
         i.name = "Lyricore";
         i.vendor = "Lyricore";
         i.uniqueId = MPC_FOURCC('L', 'y', 'V', 's');
-        i.version = 700;   // 0.7.0
+        i.version = 900;   // 0.9.0
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;

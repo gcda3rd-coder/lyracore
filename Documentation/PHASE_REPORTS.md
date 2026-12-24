@@ -506,3 +506,24 @@ The architecture's targets were Tracking ≤ 12 ms and Mix ≤ 30 ms. They are n
 3. **The MPC One G2 on-device test is still pending** (Phase 7 checklist).
 
 ### Next step: Phase 10, testing, optimisation and release
+
+## Phase 10 — Testing, optimisation and release (complete, 2026-12-24)
+
+Version **0.9.0**: desktop plugin, MPC edition and CMake project all carry the same version. The full test matrix, performance figures and open items are in `Documentation/RELEASE_0.9.0.md`.
+
+### What was done
+* **Every suite was run on the 0.9.0 build:**
+  * core 75 (Release, ASan+UBSan), TSan 2, ARM cross-compile;
+  * plugin tests 378, host check 45, pluginval at strictness 10 (31 groups) and an extended pluginval run (87 results, 22.05–192 kHz, blocks 16–4096, 3 randomised repeats);
+  * MPC validator, host simulator ×3, page previews, MPC tests 557, desktop-library check 4/4.
+  * No test failed, so no code fix was needed in this phase.
+* **New: valgrind memcheck** on the plugin tests (0 errors), the VST3 host check (0 errors, no definite leaks) and the MPC wrapper tests (0 errors).
+* **An ASan build of the whole JUCE desktop edition was tried and dropped.** At one compile job (two ran out of memory) it would have taken hours on this 2-core machine. Valgrind covers the same memory errors for the plugin code.
+* **Release packaging:**
+  * `Build_Scripts/package_release.sh` checks that the three version numbers agree and that the tree is committed.
+  * It strips the Linux binaries (VST3 7.8 → 6.6 MB) and runs the host check and pluginval again on the stripped VST3.
+  * It collects the MPC zips, makes the source zip from HEAD and writes SHA256SUMS.txt.
+* **README rewritten:** current status, downloads, desktop build commands for Windows/macOS. It was still describing Phase 3.
+
+### Remaining problems
+See "Not done, and why" in `RELEASE_0.9.0.md`: no Windows/macOS build yet (CI not run), no MPC on-device test, no code signing, 18.4 ms Tracking latency with pitch, Linux binary needs glibc 2.38+.
