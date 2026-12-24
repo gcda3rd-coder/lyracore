@@ -198,6 +198,10 @@ LyricoreEditor::LyricoreEditor(LyricoreProcessor& p)
     tabs_.setTabBarDepth(32);
     addAndMakeVisible(tabs_);
     addAndMakeVisible(meters_);
+    support_.setFont(juce::FontOptions(12.5f), false);
+    support_.setColour(juce::HyperlinkButton::textColourId, theme::muted);
+    support_.setTooltip("Lyricore is free. If it helps your music, you can support it at buymeacoffee.com/gcda3rd");
+    addAndMakeVisible(support_);
 
     setResizable(true, true);
     setResizeLimits(980, 640, 2200, 1500);
@@ -235,7 +239,10 @@ void LyricoreEditor::resized() {
     oversample_->setBounds(head.removeFromRight(110).withY(3).withHeight(46));
     mode_->setBounds(head.removeFromRight(110).withY(3).withHeight(46));
     r.reduce(8, 8);
-    meters_.setBounds(r.removeFromRight(170));
+    auto side = r.removeFromRight(170);
+    support_.setBounds(side.removeFromBottom(28));
+    side.removeFromBottom(4);
+    meters_.setBounds(side);
     r.removeFromRight(8);
     tabs_.setBounds(r);
 }

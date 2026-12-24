@@ -62,6 +62,7 @@ private:
     juce::TabbedComponent tabs_ { juce::TabbedButtonBar::TabsAtTop };
     MainPage* main_ = nullptr;
     MeterPanel meters_;
+    juce::HyperlinkButton support_ { "Support Lyricore - buy me a coffee", juce::URL("https://buymeacoffee.com/gcda3rd") };
     struct LatencyTimer final : juce::Timer {
         std::function<void()> fn;
         void timerCallback() override { fn(); }

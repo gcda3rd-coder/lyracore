@@ -46,6 +46,12 @@ cmake --build build --config Release --target Lyricore_VST3 Lyricore_Standalone 
 
 Requirements: CMake 3.22+, a C++17 compiler (GCC 9+, Clang 10+, MSVC 2019+). The desktop edition downloads JUCE 9.0.7 (or `-DLYRICORE_JUCE_DIR=...`); on Linux it needs the JUCE packages listed in `.github/workflows/build.yml`.
 
+## Support Lyricore
+
+Lyricore is free. If it helps your music, you can support its development at
+**[buymeacoffee.com/gcda3rd](https://buymeacoffee.com/gcda3rd)**. Donations are optional and never unlock
+anything: every feature stays free for everyone.
+
 ## Licence and donations
 
 Lyricore is free and open-source software under the **GNU Affero General Public License v3.0 or later** (`LICENSE`). The desktop edition is built on JUCE under its AGPLv3 option, so no JUCE licence fee or revenue limit applies.
