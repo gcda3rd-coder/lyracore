@@ -147,6 +147,14 @@ std::unique_ptr<SectionsPage> page(LyricoreProcessor& p, std::initializer_list<G
     for (auto g : groups) pg->addSection(section(p, g));
     return pg;
 }
+
+// A page with live displays on top and its knobs underneath.
+template <typename... D>
+std::unique_ptr<VisualPage> visual(LyricoreProcessor& p, std::initializer_list<Group> groups, int height, std::unique_ptr<D>... displays) {
+    std::vector<std::unique_ptr<juce::Component>> v;
+    (v.push_back(std::move(displays)), ...);
+    return std::make_unique<VisualPage>(std::move(v), page(p, groups), height);
+}
 } // namespace
 
 LyricoreEditor::LyricoreEditor(LyricoreProcessor& p)
@@ -176,12 +184,17 @@ LyricoreEditor::LyricoreEditor(LyricoreProcessor& p)
     main_ = mainPage.get();
     tabs_.addTab("Main", bg, mainPage.release(), true);
     tabs_.addTab("Pitch", bg, page(p, { Group::Pitch, Group::Formant }).release(), true);
-    tabs_.addTab("Clean-up", bg, page(p, { Group::Cleanup, Group::DeReverb, Group::DeHarsh, Group::Rider }).release(), true);
-    tabs_.addTab("EQ & De-ess", bg, page(p, { Group::EQ, Group::DynEQ, Group::DeEsser }).release(), true);
-    tabs_.addTab("Dynamics", bg, page(p, { Group::FET, Group::Opto, Group::Compression, Group::Parallel }).release(), true);
-    tabs_.addTab("Colour", bg, page(p, { Group::Saturation, Group::Body }).release(), true);
-    tabs_.addTab("Space", bg, page(p, { Group::Delay, Group::Reverb, Group::Ducking, Group::Stereo }).release(), true);
-    tabs_.addTab("Output", bg, page(p, { Group::Output, Group::Global, Group::Morph }).release(), true);
+    tabs_.addTab("Clean-up", bg, visual(p, { Group::Cleanup, Group::DeReverb, Group::DeHarsh, Group::Rider }, 170,
+                                        std::make_unique<LevelHistory>(p, LevelHistory::Kind::Gate)).release(), true);
+    tabs_.addTab("EQ & De-ess", bg, visual(p, { Group::EQ, Group::DynEQ, Group::DeEsser }, 300, std::make_unique<EqGraph>(p)).release(), true);
+    tabs_.addTab("Dynamics", bg, visual(p, { Group::FET, Group::Opto, Group::Compression, Group::Parallel }, 220,
+                                        std::make_unique<CompGraph>(p, CompGraph::Kind::Fet),
+                                        std::make_unique<CompGraph>(p, CompGraph::Kind::Opto)).release(), true);
+    tabs_.addTab("Colour", bg, visual(p, { Group::Saturation, Group::Body }, 220, std::make_unique<SatCurve>(p)).release(), true);
+    tabs_.addTab("Space", bg, visual(p, { Group::Delay, Group::Reverb, Group::Ducking, Group::Stereo }, 220,
+                                     std::make_unique<Vectorscope>(p)).release(), true);
+    tabs_.addTab("Output", bg, visual(p, { Group::Output, Group::Global, Group::Morph }, 190,
+                                      std::make_unique<LevelHistory>(p, LevelHistory::Kind::Limiter)).release(), true);
     tabs_.setTabBarDepth(32);
     addAndMakeVisible(tabs_);
     addAndMakeVisible(meters_);

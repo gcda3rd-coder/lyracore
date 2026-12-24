@@ -65,7 +65,10 @@ void LyricoreProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
     const int inCh = getTotalNumInputChannels(), outCh = getTotalNumOutputChannels();
     if (inCh == 1 && outCh == 2) buffer.copyFrom(1, 0, buffer, 0, 0, buffer.getNumSamples());   // mono in, stereo out
     const int ch = std::min(2, buffer.getNumChannels());
-    engine_->process(buffer.getArrayOfWritePointers(), ch, buffer.getNumSamples());
+    const int ns = buffer.getNumSamples();
+    tapIn_.push(buffer.getReadPointer(0), ch > 1 ? buffer.getReadPointer(1) : nullptr, ns);
+    engine_->process(buffer.getArrayOfWritePointers(), ch, ns);
+    tapOut_.push(buffer.getReadPointer(0), ch > 1 ? buffer.getReadPointer(1) : nullptr, ns);
 
     const int lat = engine_->latencySamples();
     if (lat != engineLatency_.load(std::memory_order_relaxed)) {

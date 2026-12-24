@@ -16,7 +16,7 @@ using engine::Module;
 using engine::ParamCache;
 using engine::PrepareInfo;
 
-// HPF + LPF (12-48 dB/oct) + four bands (bell / low shelf / high shelf / notch).
+// HPF + LPF (12-48 dB/oct) + six bands (bell / low shelf / high shelf / notch). Bands 5-6 are desktop only.
 class SubtractiveEq final : public Module {
 public:
     void prepare(const PrepareInfo& info) override;
@@ -37,7 +37,8 @@ private:
     dsp::ButterworthCascade hp_[2], lp_[2];
     dsp::LinearSmoother lpMix_;
     bool lpActive_ = false;
-    Band bands_[4];
+    static constexpr int kBands = 6;
+    Band bands_[kBands];
 };
 
 // Two dynamic bells whose gain follows a band-pass sidechain at the same frequency.
@@ -69,6 +70,8 @@ public:
     void update(const ParamCache& c) noexcept override;
     void process(float* L, float* R, int n) noexcept override;
     float gainReductionDb() const noexcept override { return gr_; }
+    float lowReductionDb() const noexcept { return low_.reduction; }    // for the UI
+    float highReductionDb() const noexcept { return high_.reduction; }
 
 private:
     struct Band {

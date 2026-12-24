@@ -8,6 +8,7 @@
 #include "ui/Meters.h"
 #include "ui/MorphWheel.h"
 #include "ui/Theme.h"
+#include "ui/Visuals.h"
 
 namespace lyricore::desktop {
 

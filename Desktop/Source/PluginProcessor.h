@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include "AnalyserTap.h"
 #include "LyricoreParameter.h"
 #include "lyricore/engine/Engine.h"
 
@@ -54,6 +55,9 @@ public:
 
     // for the editor (message thread)
     engine::Engine& engine() noexcept { return *engine_; }
+    // Signal taps for the visual displays: before and after the vocal chain.
+    const AnalyserTap& tapIn() const noexcept { return tapIn_; }
+    const AnalyserTap& tapOut() const noexcept { return tapOut_; }
     LyricoreParameter& param(params::ParamId id) noexcept { return *params_[size_t(id)]; }
     void loadPreset(int index);                     // also tells the host about every changed value
     int currentPreset() const noexcept { return currentPreset_; }
@@ -69,6 +73,7 @@ private:
     void timerCallback() override;
 
     std::unique_ptr<engine::Engine> engine_;
+    AnalyserTap tapIn_, tapOut_;
     std::vector<LyricoreParameter*> params_;   // owned by AudioProcessor
     std::atomic<int> engineLatency_ { 0 };
     int currentPreset_ = 0;

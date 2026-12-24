@@ -237,3 +237,14 @@ LYR_FLOAT (MorphDepth,     "morph.depth",       "Morph Depth",  Morph, Linear, 0
 LYR_FLOAT (MorphIntensity, "morph.intensity",   "Morph Int",    Morph, Linear, 0.f, 200.f, 100.f, 0.f, Percent, 0.f, pf::A, "Scales every morph offset")
 LYR_FLOAT (MorphGlide,     "morph.glide",       "Morph Glide",  Morph, Skew, 0.f, 2000.f, 150.f, 200.f, Milliseconds, 0.f, pf::A, "Glide time when the wheel jumps")
 LYR_CHOICE(MorphSlot,      "morph.slot",        "Morph Slot",   Morph, kMorphSlot, 0, pf::A, "Recall a saved wheel position (Live = use Angle/Depth)")
+
+// ---------------------------------------------------------------- EQ bands 5 and 6 (added in 0.10; desktop only)
+// Appended (never inserted) so existing projects, presets and the MPC edition keep their parameter order.
+LYR_CHOICE(EqB5Type,       "eq.b5Type",         "B5 Type",      EQ, kBandType, 0, pf::A|pf::D, "Band 5 shape")
+LYR_FLOAT (EqB5Freq,       "eq.b5Freq",         "B5 Freq",      EQ, Log, 20.f, 20000.f, 700.f, 0.f, Hertz, 30.f, pf::A|pf::D, "Band 5 frequency")
+LYR_FLOAT (EqB5Gain,       "eq.b5Gain",         "B5 Gain",      EQ, Linear, -18.f, 18.f, 0.f, 0.f, Decibel, 30.f, pf::A|pf::D|pf::B, "Band 5 gain")
+LYR_FLOAT (EqB5Q,          "eq.b5Q",            "B5 Q",         EQ, Log, 0.1f, 18.f, 1.f, 0.f, None, 30.f, pf::A|pf::D, "Band 5 bandwidth")
+LYR_CHOICE(EqB6Type,       "eq.b6Type",         "B6 Type",      EQ, kBandType, 0, pf::A|pf::D, "Band 6 shape")
+LYR_FLOAT (EqB6Freq,       "eq.b6Freq",         "B6 Freq",      EQ, Log, 20.f, 20000.f, 5000.f, 0.f, Hertz, 30.f, pf::A|pf::D, "Band 6 frequency")
+LYR_FLOAT (EqB6Gain,       "eq.b6Gain",         "B6 Gain",      EQ, Linear, -18.f, 18.f, 0.f, 0.f, Decibel, 30.f, pf::A|pf::D|pf::B, "Band 6 gain")
+LYR_FLOAT (EqB6Q,          "eq.b6Q",            "B6 Q",         EQ, Log, 0.1f, 18.f, 1.f, 0.f, None, 30.f, pf::A|pf::D, "Band 6 bandwidth")

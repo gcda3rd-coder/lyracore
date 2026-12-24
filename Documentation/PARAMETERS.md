@@ -2,7 +2,7 @@
 
 Generated from `Shared_Parameters/include/lyricore/params/Params.def` by `param_export md`. Do not edit by hand.
 
-176 parameters. Flags: **A** automatable, **M** Sound Morph Wheel can move it, **X** paused in Tracking mode (value kept), **D** desktop edition only.
+184 parameters. Flags: **A** automatable, **M** Sound Morph Wheel can move it, **X** paused in Tracking mode (value kept), **D** desktop edition only.
 
 ## Global
 
@@ -289,3 +289,16 @@ Generated from `Shared_Parameters/include/lyricore/params/Params.def` by `param_
 | 173 | `morph.intensity` | Morph Int | 0% to 200% | 100% | A | Scales every morph offset |
 | 174 | `morph.glide` | Morph Glide | 0us to 2.00s | 150ms | A | Glide time when the wheel jumps |
 | 175 | `morph.slot` | Morph Slot | Live, Slot 1, Slot 2, Slot 3, Slot 4, Slot 5, Slot 6, Slot 7, Slot 8 | Live | A | Recall a saved wheel position (Live = use Angle/Depth) |
+
+## EQ
+
+| # | ID | Name | Range | Default | Flags | Description |
+|---|---|---|---|---|---|---|
+| 176 | `eq.b5Type` | B5 Type | Bell, Lo Shelf, Hi Shelf, Notch | Bell | AD | Band 5 shape |
+| 177 | `eq.b5Freq` | B5 Freq | 20Hz to 20.0kHz (log) | 700Hz | AD | Band 5 frequency |
+| 178 | `eq.b5Gain` | B5 Gain | -18dB to +18dB | +0.0dB | AD | Band 5 gain |
+| 179 | `eq.b5Q` | B5 Q | 0.10 to 18.0 (log) | 1.00 | AD | Band 5 bandwidth |
+| 180 | `eq.b6Type` | B6 Type | Bell, Lo Shelf, Hi Shelf, Notch | Bell | AD | Band 6 shape |
+| 181 | `eq.b6Freq` | B6 Freq | 20Hz to 20.0kHz (log) | 5.00kHz | AD | Band 6 frequency |
+| 182 | `eq.b6Gain` | B6 Gain | -18dB to +18dB | +0.0dB | AD | Band 6 gain |
+| 183 | `eq.b6Q` | B6 Q | 0.10 to 18.0 (log) | 1.00 | AD | Band 6 bandwidth |

@@ -64,6 +64,21 @@ struct SvfCoeffs {
     }
 };
 
+// Magnitude response of one SVF section at freqHz (exact: the trapezoidal SVF is the bilinear transform of the
+// analog prototype m0 + m1*s/(s^2+ks+1) + m2/(s^2+ks+1), with s = j*tan(pi f / fs) / g). For drawing EQ curves.
+inline double svfMagnitude(const SvfCoeffs& c, double freqHz, double sampleRate) noexcept {
+    constexpr double kPi = 3.14159265358979323846;
+    const double a1 = c.a1, g = c.a2 / (a1 > 0 ? a1 : 1e-12);
+    const double k = (1.0 / a1 - 1.0 - g * g) / (g > 0 ? g : 1e-12);
+    const double w = std::tan(kPi * std::fmin(freqHz, 0.4999 * sampleRate) / sampleRate) / g;   // s = j w
+    // D = 1 - w^2 + j k w ; BP = j w / D ; LP = 1 / D
+    const double dr = 1.0 - w * w, di = k * w, dd = dr * dr + di * di;
+    const double lpR = dr / dd, lpI = -di / dd;
+    const double bpR = (w * di) / dd, bpI = (w * dr) / dd;
+    const double re = c.m0 + c.m1 * bpR + c.m2 * lpR, im = c.m1 * bpI + c.m2 * lpI;
+    return std::sqrt(re * re + im * im);
+}
+
 // One channel of filter state.
 class Svf {
 public:
@@ -123,6 +138,12 @@ public:
     }
 
     int sections() const noexcept { return sections_; }
+
+    double magnitude(double freqHz, double sampleRate) const noexcept {
+        double m = 1.0;
+        for (int s = 0; s < sections_; ++s) m *= svfMagnitude(coeffs_[s], freqHz, sampleRate);
+        return m;
+    }
 
 private:
     SvfCoeffs coeffs_[kMaxSections];

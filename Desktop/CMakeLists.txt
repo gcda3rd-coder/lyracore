@@ -24,7 +24,7 @@ juce_add_plugin(Lyricore
     PLUGIN_CODE Lyr1
     PRODUCT_NAME "Lyricore"
     BUNDLE_ID "org.lyricore.vocalsuite"
-    VERSION 0.9.0
+    VERSION 0.10.0
     FORMATS ${LYRICORE_FORMATS}
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT TRUE
@@ -41,7 +41,8 @@ set(LYRICORE_DESKTOP_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/PluginEditor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/ui/Controls.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/ui/MorphWheel.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/Source/ui/Meters.cpp)
+    ${CMAKE_CURRENT_SOURCE_DIR}/Source/ui/Meters.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Source/ui/Visuals.cpp)
 
 target_sources(Lyricore PRIVATE ${LYRICORE_DESKTOP_SOURCES})
 target_compile_definitions(Lyricore PUBLIC

@@ -16,25 +16,15 @@ using dsp::SvfCoeffs;
 
 namespace {
 inline float clampf(float x, float lo, float hi) noexcept { return x < lo ? lo : (x > hi ? hi : x); }
-// Amount (0..1) -> threshold. The 0.7 power curve puts the low and middle settings where vocals
-// actually sit (35% = about -19 dB on the FET, -24 dB on the opto); 0% is fully off.
-inline float amountToThreshold(float amount01, float maxDepthDb) noexcept {
-    return amount01 <= 0.f ? 0.f : -maxDepthDb * std::pow(amount01, 0.7f);
-}
-// Static reduction at a -12 dBFS reference level; half of it is restored as automatic makeup so
-// turning up compression does not just make the vocal quieter.
-inline float autoMakeupDb(float thresh, float ratio, float knee) noexcept {
-    return -0.5f * dsp::compressorGain(-12.f, thresh, ratio, knee);
-}
 } // namespace
 
 // ============================================================== FET
 void FetCore::update(const ParamCache& c) noexcept {
-    static constexpr float kRatios[5] = { 4.f, 8.f, 12.f, 20.f, 50.f };
+    const float* kRatios = kFetRatios;
     const bool allButtons = ratioIdx_ == 4;
     ratio_ = kRatios[ratioIdx_];
     knee_ = allButtons ? 2.f : 6.f;
-    thresh_ = amountToThreshold(c.pct(FetAmount) * c.amount, 40.f);
+    thresh_ = amountToThreshold(c.pct(FetAmount) * c.amount, kFetMaxDepthDb);
     inGain_ = dsp::dbToGain(c[FetInput]);
     // More input drive -> more harmonic colour from the output stage. "All" mode adds grit.
     color_ = clampf(0.25f + (c[FetInput] + 12.f) / 36.f * 0.5f + (allButtons ? 0.25f : 0.f), 0.1f, 1.f);
@@ -63,7 +53,7 @@ void FetCore::process(float* L, float* R, int n) noexcept {
 // ============================================================== Opto
 void OptoCore::update(const ParamCache& c) noexcept {
     ratio_ = limit_ ? 12.f : 3.f;
-    thresh_ = amountToThreshold(c.pct(OptoAmount) * c.amount, 50.f);
+    thresh_ = amountToThreshold(c.pct(OptoAmount) * c.amount, kOptoMaxDepthDb);
     makeup_ = dsp::dbToGain(c[OptoGain] + (thresh_ < 0.f ? autoMakeupDb(thresh_, ratio_, 10.f) : 0.f));
     mix_ = c.pct(OptoMix);
     rmsA_ = dsp::timeCoeff(sr_, 5.f);

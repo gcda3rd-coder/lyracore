@@ -90,6 +90,10 @@ public:
     float pitchDetectedHz() const noexcept { return pitch_.detectedHz(); }
     float pitchTargetNote() const noexcept { return pitch_.targetNote(); }
     float pitchCorrectionCents() const noexcept { return pitch_.correctionCents(); }
+    // For the visual EQ: the dynamic EQ bands' current gain and the de-esser bands' reduction, in dB.
+    float dynEqGainDb(int band) const noexcept { return dynEq_.bandGainDb(band & 1); }
+    float deEssLowDb() const noexcept { return deEss_.lowReductionDb(); }
+    float deEssHighDb() const noexcept { return deEss_.highReductionDb(); }
 
     // MIDI-guided correction (desktop). Any thread.
     void midiNoteOn(int note) noexcept { midi_.noteOn(note); }

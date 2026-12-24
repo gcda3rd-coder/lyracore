@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Lyricore Vocal Suite - Copyright (C) 2026 the Lyricore authors (see AUTHORS).
 cmake_minimum_required(VERSION 3.22)
-project(LyricoreVocalSuite VERSION 0.9.0 LANGUAGES C CXX)
+project(LyricoreVocalSuite VERSION 0.10.0 LANGUAGES C CXX)
 
 # C++17 everywhere: the Akai MPC Plugin SDK compiles with -std=c++17, and the shared code
 # must build unchanged for both editions.

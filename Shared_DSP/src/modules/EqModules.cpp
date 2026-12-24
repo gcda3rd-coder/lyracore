@@ -37,8 +37,8 @@ void SubtractiveEq::applyDiscrete(const ParamCache& c) noexcept {
     if (lp != lpOrder_) { lp_[0].reset(); lp_[1].reset(); }
     hpOrder_ = hp;
     lpOrder_ = lp;
-    const ParamId types[4] = { EqB1Type, EqB2Type, EqB3Type, EqB4Type };
-    for (int b = 0; b < 4; ++b) bands_[b].type = kBandTypes[c.idx(types[b]) & 3];
+    const ParamId types[kBands] = { EqB1Type, EqB2Type, EqB3Type, EqB4Type, EqB5Type, EqB6Type };
+    for (int b = 0; b < kBands; ++b) bands_[b].type = kBandTypes[c.idx(types[b]) & 3];
 }
 
 void SubtractiveEq::update(const ParamCache& c) noexcept {
@@ -48,10 +48,10 @@ void SubtractiveEq::update(const ParamCache& c) noexcept {
     }
     lpMix_.setTarget(c[EqLpfFreq] < 19900.f ? 1.f : 0.f);
 
-    const ParamId f[4] = { EqB1Freq, EqB2Freq, EqB3Freq, EqB4Freq };
-    const ParamId g[4] = { EqB1Gain, EqB2Gain, EqB3Gain, EqB4Gain };
-    const ParamId q[4] = { EqB1Q, EqB2Q, EqB3Q, EqB4Q };
-    for (int b = 0; b < 4; ++b) {
+    const ParamId f[kBands] = { EqB1Freq, EqB2Freq, EqB3Freq, EqB4Freq, EqB5Freq, EqB6Freq };
+    const ParamId g[kBands] = { EqB1Gain, EqB2Gain, EqB3Gain, EqB4Gain, EqB5Gain, EqB6Gain };
+    const ParamId q[kBands] = { EqB1Q, EqB2Q, EqB3Q, EqB4Q, EqB5Q, EqB6Q };
+    for (int b = 0; b < kBands; ++b) {
         Band& band = bands_[b];
         const float gain = c[g[b]] * c.amount;
         // A bell or shelf at 0 dB is exactly unity: skip it (saves CPU, matters on the MPC).

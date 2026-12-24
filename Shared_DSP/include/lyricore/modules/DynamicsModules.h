@@ -5,6 +5,8 @@
 // FET + optical compression (serial or parallel), saturation, vocal body shaper, parallel bus.
 #pragma once
 
+#include <cmath>
+
 #include "lyricore/dsp/Dynamics.h"
 #include "lyricore/dsp/Oversampler.h"
 #include "lyricore/dsp/Smoothing.h"
@@ -16,6 +18,20 @@ namespace lyricore::modules {
 using engine::Module;
 using engine::ParamCache;
 using engine::PrepareInfo;
+
+// ---------------------------------------------------------------- compressor curves (shared with the UI)
+// Amount (0..1) -> threshold. The 0.7 power curve puts the low and middle settings where vocals
+// actually sit (35% = about -19 dB on the FET, -24 dB on the opto); 0% is fully off.
+inline float amountToThreshold(float amount01, float maxDepthDb) noexcept {
+    return amount01 <= 0.f ? 0.f : -maxDepthDb * std::pow(amount01, 0.7f);
+}
+// Static reduction at a -12 dBFS reference level; half of it is restored as automatic makeup so
+// turning up compression does not just make the vocal quieter.
+inline float autoMakeupDb(float thresh, float ratio, float knee) noexcept {
+    return -0.5f * dsp::compressorGain(-12.f, thresh, ratio, knee);
+}
+constexpr float kFetRatios[5] = { 4.f, 8.f, 12.f, 20.f, 50.f };
+constexpr float kFetMaxDepthDb = 40.f, kOptoMaxDepthDb = 50.f, kOptoKneeDb = 10.f;
 
 // ---------------------------------------------------------------- compressor cores
 class FetCore {
