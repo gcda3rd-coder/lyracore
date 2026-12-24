@@ -275,7 +275,17 @@ TEST(engine_cpu_benchmark) {
     };
     const double mix = measure(false), trk = measure(true);
     std::printf("    CPU (this x86-64 machine, 128-sample blocks): Mix %.2f%%, Tracking %.2f%% of one core\n", mix, trk);
+#if defined(__SANITIZE_ADDRESS__) || defined(__SANITIZE_THREAD__)
+    std::printf("    (speed limit not checked: sanitizer builds run several times slower)\n");
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer)
+    std::printf("    (speed limit not checked: sanitizer builds run several times slower)\n");
+#else
     CHECK(mix < 25.0);
+#endif
+#else
+    CHECK(mix < 25.0);
+#endif
 }
 
 // Floor Guard: heavy compression must not lift the background between phrases, and must leave the vocal alone.
