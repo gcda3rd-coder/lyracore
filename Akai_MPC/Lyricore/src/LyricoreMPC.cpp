@@ -35,6 +35,7 @@
 #include "lyricore/params/ParamDefs.h"
 #include "lyricore/presets/Presets.h"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cmath>
@@ -89,7 +90,7 @@ public:
         addParam(mpc::choiceParam("lyricore.preset", "Preset", std::move(names), 0));
         for (int i = 1; i < lp::kNumParams; ++i) addParam(fromDef(lp::kParams[i]));
 
-        lpre::apply(engine_->params(), 0);   // the first preset, as on the desktop
+        lpre::apply(engine_->params(), std::max(0, lpre::find("Clean Start")));   // "Clean Start", as on the desktop
         mirrorAll();
     }
 

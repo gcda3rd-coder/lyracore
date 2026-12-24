@@ -28,8 +28,10 @@ LyricoreProcessor::LyricoreProcessor()
         groups[size_t(kParams[i].group)]->addChild(std::move(p));
     }
     for (auto& g : groups) addParameterGroup(std::move(g));
-    presets::apply(engine_->params(), 0);
-    currentPreset_ = 0;
+    // a new instance starts from the neutral "Clean Start" preset (gentle filtering, de-essing and compression)
+    const int clean = presets::find("Clean Start");
+    currentPreset_ = clean >= 0 ? clean : 0;
+    presets::apply(engine_->params(), currentPreset_);
     startTimerHz(15);
 }
 

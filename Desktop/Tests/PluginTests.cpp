@@ -164,6 +164,8 @@ void testMidiGuide() {
     LyricoreProcessor p;
     p.setPlayConfigDetails(2, 2, 48000.0, 512);
     p.prepareToPlay(48000.0, 512);
+    CHECK(p.currentPreset() == presets::find("Clean Start"));   // new instances start clean
+    p.loadPreset(0);   // a full vocal chain for this test
     auto set = [&](ParamId id, float v) { p.param(id).setValueNotifyingHost(p.param(id).convertTo0to1(v)); };
     set(PitchEnable, 1.f); set(PitchMidi, 1.f); set(PitchSpeed, 0.f); set(PitchHumanize, 0.f);
     juce::AudioBuffer<float> buf(2, 512);
