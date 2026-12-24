@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Lyricore Vocal Suite - Copyright (C) 2026 the Lyricore authors (see AUTHORS).
 // Free software under the GNU Affero General Public License v3 or later; see LICENSE.
+#include <cstddef>
 #include "lyricore/morph/MorphEngine.h"
 
 #include <cmath>

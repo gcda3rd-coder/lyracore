@@ -10,6 +10,7 @@
 //   global.inputGain=18  rev.enable=on  rev.type=Plate  dly.division=1/8
 // Reads 16/24/32-bit PCM and 32-bit float WAV; writes 24-bit PCM at the input sample rate.
 // Prints a report: levels in/out, gain reduction statistics, latency, speed.
+#include <cstddef>
 #include "lyricore/dsp/Decibels.h"
 #include "lyricore/engine/Engine.h"
 #include "lyricore/modules/PitchModule.h"

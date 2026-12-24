@@ -3,6 +3,7 @@
 // Free software under the GNU Affero General Public License v3 or later; see LICENSE.
 //
 // Phase 3: Auto Input, Vocal Rider, Cleanup (gate, hum, noise, room), De-Reverb, De-Harsher.
+#include <cstddef>
 #include "TestHarness.h"
 #include "TestSignals.h"
 

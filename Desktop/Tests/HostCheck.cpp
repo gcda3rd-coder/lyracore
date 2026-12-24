@@ -6,6 +6,7 @@
 // scan, instantiate, sample rates and block sizes (including odd and tiny ones), processing, latency,
 // automation, state round trip, programs, editor open/close, re-prepare and several instances at once.
 // Usage: lyricore_host_check <path to Lyricore.vst3> [--no-gui]
+#include <cstddef>
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 

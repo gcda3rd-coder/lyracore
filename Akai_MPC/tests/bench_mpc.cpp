@@ -3,6 +3,7 @@
 // CPU of the MPC edition per preset, Mix and Tracking, 44.1 kHz, 128-frame blocks, on a vocal recording
 // (stereo float32 raw at 44.1 kHz). Prints % of one core of the machine it runs on.
 //   bench_mpc <vocal.f32> [seconds]
+#include <cstddef>
 #include "../Lyricore/src/LyricoreMPC.cpp"
 
 #include <chrono>

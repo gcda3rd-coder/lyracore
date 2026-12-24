@@ -5,6 +5,7 @@
 // Phase 4: pitch detection, correction, formant, vocal characters, MIDI guide, Sound Morph Wheel.
 // Output pitch is measured with an independent method (fine Goertzel scan of the fundamental),
 // not with the detector under test.
+#include <cstddef>
 #include "TestHarness.h"
 #include "TestSignals.h"
 

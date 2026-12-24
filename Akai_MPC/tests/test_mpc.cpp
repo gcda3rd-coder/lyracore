@@ -3,6 +3,7 @@
 // Tests of the MPC edition's wrapper (Akai_MPC/Lyricore/src/LyricoreMPC.cpp), compiled natively with the
 // SDK framework. The SDK's host_sim covers the generic host checks; these cover Lyricore's own rules.
 //   Akai_MPC/tests/run_tests.sh
+#include <cstddef>
 #include "../Lyricore/src/LyricoreMPC.cpp"
 
 #include <cstdio>

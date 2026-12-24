@@ -3,6 +3,7 @@
 // Free software under the GNU Affero General Public License v3 or later; see LICENSE.
 //
 // Whole-engine tests: latency, transparency, dry/wet alignment, bypass, clicks, real-time safety, CPU.
+#include <cstddef>
 #include "TestHarness.h"
 #include "TestSignals.h"
 

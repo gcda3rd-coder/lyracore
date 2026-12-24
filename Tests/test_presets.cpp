@@ -4,6 +4,7 @@
 //
 // Phase 5: factory presets - library integrity, loading rules, session-restore safety, and every preset
 // rendered through the full engine.
+#include <cstddef>
 #include "TestHarness.h"
 #include "TestSignals.h"
 

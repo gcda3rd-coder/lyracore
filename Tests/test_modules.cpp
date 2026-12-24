@@ -3,6 +3,7 @@
 // Free software under the GNU Affero General Public License v3 or later; see LICENSE.
 //
 // Behaviour tests for each Phase 2 module: does every control do what its label says?
+#include <cstddef>
 #include "TestHarness.h"
 #include "TestSignals.h"
 

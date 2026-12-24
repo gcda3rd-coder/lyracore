@@ -28,6 +28,7 @@
 //   * Latency changes with Mode and the modules in use. It is measured on the audio thread and reported to
 //     the host from the UI thread (parameter and display calls), never from process().
 
+#include <cstddef>
 #include "mpc_plugin.h"
 
 #include "lyricore/engine/Engine.h"

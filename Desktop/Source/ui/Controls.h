@@ -6,6 +6,7 @@
 // definitions (so every parameter has a control and new ones appear automatically).
 #pragma once
 
+#include <cstddef>
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include "../LyricoreParameter.h"

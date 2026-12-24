@@ -9,6 +9,7 @@
 // which this design tolerates: a change that lands mid-block is seen on the next block.
 #pragma once
 
+#include <cstddef>
 #include "ParamDefs.h"
 
 #include <array>

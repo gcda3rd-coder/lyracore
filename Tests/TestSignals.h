@@ -5,6 +5,7 @@
 // Signal helpers for module and engine tests.
 #pragma once
 
+#include <cstddef>
 #include "lyricore/engine/Engine.h"
 
 #include <cmath>

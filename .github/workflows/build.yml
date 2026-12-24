@@ -80,7 +80,13 @@ jobs:
           esac
           $PV --strictness-level 10 --timeout-ms 900000 --output-dir pluginval-logs --validate "$ART/VST3/Lyricore.vst3"
           if [ "$RUNNER_OS" = macOS ]; then
-            $PV --strictness-level 10 --timeout-ms 900000 --output-dir pluginval-logs --validate "$ART/AU/Lyricore.component"
+            # macOS only finds Audio Units that are installed, so install the AU for the user first and let macOS register it
+            mkdir -p ~/Library/Audio/Plug-Ins/Components
+            cp -R "$ART/AU/Lyricore.component" ~/Library/Audio/Plug-Ins/Components/
+            killall -9 AudioComponentRegistrar 2>/dev/null || true
+            sleep 5
+            auval -a | grep -i lyricore || true
+            $PV --strictness-level 10 --timeout-ms 900000 --output-dir pluginval-logs --validate ~/Library/Audio/Plug-Ins/Components/Lyricore.component
           fi
 
       - name: Collect
@@ -106,7 +112,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install ziglang
+      - run: pip install ziglang Pillow
       - name: MPC Plugin SDK (pinned)
         run: |
           git clone https://github.com/inmusic-software/mpc-plugin-builder-sdk ../mpc-sdk

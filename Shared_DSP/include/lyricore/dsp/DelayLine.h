@@ -7,6 +7,7 @@
 // Convention: after push(x), read(0) == x.
 #pragma once
 
+#include <cstddef>
 #include <vector>
 
 namespace lyricore::dsp {

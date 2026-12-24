@@ -2,6 +2,7 @@
 // Lyricore Vocal Suite - Copyright (C) 2026 the Lyricore authors (see AUTHORS).
 // Free software under the GNU Affero General Public License v3 or later; see LICENSE.
 // Tests for the polyphase half-band oversampler.
+#include <cstddef>
 #include "TestHarness.h"
 #include "lyricore/dsp/Decibels.h"
 #include "lyricore/dsp/Oversampler.h"

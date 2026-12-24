@@ -7,6 +7,7 @@
 // and restores sessions, and offers the factory presets as host programs.
 #pragma once
 
+#include <cstddef>
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include "LyricoreParameter.h"

@@ -5,6 +5,7 @@
 // Desktop edition tests: the processor as a host sees it, session save/restore, presets as programs,
 // latency reporting, MIDI guide, and the editor (which needs a display; run under xvfb-run on Linux CI).
 // Usage: lyricore_plugin_tests [--no-gui] [--snapshots <dir>]
+#include <cstddef>
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -180,7 +181,7 @@ void testMidiGuide() {
     double bestF = 0, best = 0;
     for (double f = 420; f < 490; f += 0.5) {
         double re = 0, im = 0;
-        for (size_t i = 0; i < out.size(); ++i) { re += out[i] * std::cos(2 * M_PI * f * i / 48000.0); im += out[i] * std::sin(2 * M_PI * f * i / 48000.0); }
+        for (size_t i = 0; i < out.size(); ++i) { re += out[i] * std::cos(2 * juce::MathConstants<double>::pi * f * i / 48000.0); im += out[i] * std::sin(2 * juce::MathConstants<double>::pi * f * i / 48000.0); }
         if (re * re + im * im > best) { best = re * re + im * im; bestF = f; }
     }
     std::printf("  holding A4 while singing A#4: %.1f Hz\n", bestF);
