@@ -53,10 +53,10 @@ void testMapping() {
 }
 
 void testDefaultsAndKnobFx() {
-    std::printf("defaults come from the first preset; Knob FX indices point at the intended controls\n");
+    std::printf("defaults come from the Clean Start preset; Knob FX indices point at the intended controls\n");
     LyricoreMPC p;
     lp::ParameterState ref;
-    lpre::apply(ref, 0);
+    lpre::apply(ref, std::max(0, lpre::find("Clean Start")));
     int bad = 0;
     for (int s = 0; s < lp::kNumParams; ++s)
         if (std::fabs(p.get(LyricoreMPC::mpcOf(s)) - ref.get(lp::ParamId(s))) > 1e-3f * (1.f + std::fabs(ref.get(lp::ParamId(s))))) ++bad;
