@@ -248,3 +248,6 @@ LYR_CHOICE(EqB6Type,       "eq.b6Type",         "B6 Type",      EQ, kBandType, 0
 LYR_FLOAT (EqB6Freq,       "eq.b6Freq",         "B6 Freq",      EQ, Log, 20.f, 20000.f, 5000.f, 0.f, Hertz, 30.f, pf::A|pf::D, "Band 6 frequency")
 LYR_FLOAT (EqB6Gain,       "eq.b6Gain",         "B6 Gain",      EQ, Linear, -18.f, 18.f, 0.f, 0.f, Decibel, 30.f, pf::A|pf::D|pf::B, "Band 6 gain")
 LYR_FLOAT (EqB6Q,          "eq.b6Q",            "B6 Q",         EQ, Log, 0.1f, 18.f, 1.f, 0.f, None, 30.f, pf::A|pf::D, "Band 6 bandwidth")
+
+// ---------------------------------------------------------------- Floor Guard (added in 0.11)
+LYR_BOOL  (FloorGuard,     "global.floorGuard", "Floor Guard",  Global, true, pf::A, "Keeps compression from raising background hiss and hum between phrases")

@@ -221,7 +221,8 @@
      "widget": "knob"
     },
     {
-     "widget": "empty"
+     "param": "Floor Guard",
+     "widget": "switch"
     },
     {
      "param": "Gate Thresh",

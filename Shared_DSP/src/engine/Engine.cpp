@@ -148,6 +148,7 @@ void Engine::prepare(double sampleRate, int maxBlockSize) {
     cache_.tracking = tracking_;
     selectOrder(cache_.idx(ChainOrder));
 
+    guard_.prepare(sr_);
     const PrepareInfo info{ sr_, kControlBlock };
     for (int k = 0; k < kNumSlots; ++k) slots_[k].prepare(info, kMaxSlotLatency);
     slots_[kSlotCleanup].prepare(info, cleanup_.maxLatency());   // prepared again with its larger maximum
@@ -210,6 +211,7 @@ void Engine::reset() noexcept {
     pitch_.selectConfig(cache_);
     morph_.reset();
     leveler_.reset();
+    guard_.reset();
     autoGain_.setImmediate(1.f);
     ducker_.reset();
     delay_.reset();
@@ -398,12 +400,15 @@ void Engine::processBlock(float* L, float* R, int n) noexcept {
         meters_.input.process(ch, 2, n);
     }
 
-    // ---- insert chain
+    // ---- insert chain (the Floor Guard measures what goes in and what comes out)
+    guard_.analyseInput(L, R, n);
     slots_[kSlotCleanup].process(L, R, n, c);
     slots_[kSlotPitch].process(L, R, n, c);
     for (int k = 0; k < kNumOrderable; ++k) slots_[order_[k]].process(L, R, n, c);
     slots_[kSlotRider].process(L, R, n, c);
     slots_[kSlotPar].process(L, R, n, c);
+    guard_.process(L, R, n, c.on(FloorGuard));
+    guardDb_.store(guard_.reductionDb(), std::memory_order_relaxed);
 
     // ---- send effects with smart ducking
     for (int i = 0; i < n; ++i) send_[i] = 0.5f * (L[i] + R[i]);

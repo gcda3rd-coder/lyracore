@@ -74,7 +74,8 @@ void MeterPanel::paint(juce::Graphics& g) {
     g.setColour(theme::muted);
     g.setFont(juce::FontOptions(11.5f));
     g.drawText("Auto In " + juce::String(engine_.autoInputDb(), 1) + " dB", r.removeFromTop(r.getHeight() / 2.f), juce::Justification::centred);
-    g.drawText("Rider " + juce::String(engine_.riderGainDb(), 1) + " dB", r, juce::Justification::centred);
+    g.drawText("Rider " + juce::String(engine_.riderGainDb(), 1) + " dB   Floor " + juce::String(engine_.floorGuardDb(), 1) + " dB",
+               r, juce::Justification::centred);
 }
 
 void MeterPanel::mouseDown(const juce::MouseEvent&) {

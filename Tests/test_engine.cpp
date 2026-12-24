@@ -8,6 +8,10 @@
 #include "TestSignals.h"
 
 #include "lyricore/dsp/Decibels.h"
+#include "lyricore/presets/Presets.h"
+#include <memory>
+#include <string>
+#include <vector>
 
 #include <chrono>
 
@@ -272,4 +276,49 @@ TEST(engine_cpu_benchmark) {
     const double mix = measure(false), trk = measure(true);
     std::printf("    CPU (this x86-64 machine, 128-sample blocks): Mix %.2f%%, Tracking %.2f%% of one core\n", mix, trk);
     CHECK(mix < 25.0);
+}
+
+// Floor Guard: heavy compression must not lift the background between phrases, and must leave the vocal alone.
+namespace {
+struct GuardRun { double gap, vocal, onset; };
+GuardRun runGuard(bool guard) {
+    const double sr = 48000.0;
+    auto e = std::make_unique<engine::Engine>();
+    e->prepare(sr, 512);
+    presets::apply(e->params(), presets::find("Hard Hitting Rap"));
+    e->params().set(ParamId::FloorGuard, guard ? 1.f : 0.f);
+    e->params().set(ParamId::DlyEnable, 0.f);
+    e->params().set(ParamId::RevEnable, 0.f);
+    const int N = int(sr * 8);
+    std::vector<float> L(N), R(N), in(N);
+    uint32_t seed = 7;
+    for (int i = 0; i < N; ++i) {
+        const double t = i / sr;
+        seed = seed * 1664525u + 1013904223u;
+        float v = 0.002f * (float(seed >> 8) / 8388608.f - 1.f) * 1.7f
+                + 0.002f * float(std::sin(2 * kPi * 60 * t) + 0.6 * std::sin(2 * kPi * 120 * t));
+        if (std::fmod(t, 2.0) < 1.0) v += 0.12f * float(std::sin(2 * kPi * 210 * t) + 0.4 * std::sin(4 * kPi * 210 * t));
+        in[i] = L[i] = R[i] = v;
+    }
+    for (int p = 0; p < N; p += 512) { float* io[2] = { L.data() + p, R.data() + p }; e->process(io, 2, std::min(512, N - p)); }
+    const int lat = e->latencySamples();
+    auto db = [](const std::vector<float>& x, int a, int b) { double s = 0; for (int i = a; i < b; ++i) s += double(x[i]) * x[i]; return 10 * std::log10(s / (b - a) + 1e-30); };
+    GuardRun r{};
+    for (int per = 1; per < 4; ++per) {
+        const int g = int((per * 2 + 1.4) * sr), v = int((per * 2 + 0.3) * sr), o = int(per * 2 * sr);
+        r.gap += (db(L, g + lat, g + lat + 24000) - db(in, g, g + 24000)) / 3;
+        r.vocal += (db(L, v + lat, v + lat + 24000) - db(in, v, v + 24000)) / 3;
+        r.onset += (db(L, o + lat, o + lat + 960) - db(in, o, o + 960)) / 3;
+    }
+    return r;
+}
+}
+
+TEST(floor_guard_keeps_gaps_quiet) {
+    const GuardRun off = runGuard(false), on = runGuard(true);
+    CHECK_MSG(off.gap > 10.0, "the test preset should lift the gaps a lot without the guard");
+    CHECK_MSG(on.gap < 4.0, "gaps lifted " + std::to_string(on.gap) + " dB with the guard");
+    CHECK_NEAR(on.vocal, off.vocal, 0.2);          // the vocal is untouched
+    CHECK_MSG(on.onset > off.onset - 1.0, "word starts must not be cut");
+    CHECK(kParams[int(ParamId::FloorGuard)].defaultValue == 1.f);
 }

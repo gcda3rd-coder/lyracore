@@ -1,6 +1,6 @@
 {
   "product": "Lyricore Vocal Suite",
-  "count": 184,
+  "count": 185,
   "parameters": [
     { "index": 0, "id": "meter.view", "name": "Meter View", "group": "Global", "scale": "choice", "min": 0, "max": 2, "default": 0, "defaultNormalised": 0.000000, "defaultText": "In/Out", "choices": ["In/Out", "Gain Red", "Spectrum"], "automatable": false, "desktopOnly": false, "mixModeOnly": false, "morphable": false, "help": "Which meters the main screen shows (display only; safe for the MPC parameter-0 nudge)" },
     { "index": 1, "id": "global.mode", "name": "Mode", "group": "Global", "scale": "choice", "min": 0, "max": 1, "default": 1, "defaultNormalised": 1.000000, "defaultText": "Mix", "choices": ["Tracking", "Mix"], "automatable": true, "desktopOnly": false, "mixModeOnly": false, "morphable": false, "help": "Tracking = lowest latency and CPU; Mix = full quality. Switching keeps every setting" },
@@ -185,6 +185,7 @@
     { "index": 180, "id": "eq.b6Type", "name": "B6 Type", "group": "EQ", "scale": "choice", "min": 0, "max": 3, "default": 0, "defaultNormalised": 0.000000, "defaultText": "Bell", "choices": ["Bell", "Lo Shelf", "Hi Shelf", "Notch"], "automatable": true, "desktopOnly": true, "mixModeOnly": false, "morphable": false, "help": "Band 6 shape" },
     { "index": 181, "id": "eq.b6Freq", "name": "B6 Freq", "group": "EQ", "scale": "log", "min": 20, "max": 20000, "default": 5000, "defaultNormalised": 0.799313, "defaultText": "5.00kHz", "automatable": true, "desktopOnly": true, "mixModeOnly": false, "morphable": false, "help": "Band 6 frequency" },
     { "index": 182, "id": "eq.b6Gain", "name": "B6 Gain", "group": "EQ", "scale": "linear", "min": -18, "max": 18, "default": 0, "defaultNormalised": 0.500000, "defaultText": "+0.0dB", "automatable": true, "desktopOnly": true, "mixModeOnly": false, "morphable": false, "help": "Band 6 gain" },
-    { "index": 183, "id": "eq.b6Q", "name": "B6 Q", "group": "EQ", "scale": "log", "min": 0.1, "max": 18, "default": 1, "defaultNormalised": 0.443405, "defaultText": "1.00", "automatable": true, "desktopOnly": true, "mixModeOnly": false, "morphable": false, "help": "Band 6 bandwidth" }
+    { "index": 183, "id": "eq.b6Q", "name": "B6 Q", "group": "EQ", "scale": "log", "min": 0.1, "max": 18, "default": 1, "defaultNormalised": 0.443405, "defaultText": "1.00", "automatable": true, "desktopOnly": true, "mixModeOnly": false, "morphable": false, "help": "Band 6 bandwidth" },
+    { "index": 184, "id": "global.floorGuard", "name": "Floor Guard", "group": "Global", "scale": "bool", "min": 0, "max": 1, "default": 1, "defaultNormalised": 1.000000, "defaultText": "On", "automatable": true, "desktopOnly": false, "mixModeOnly": false, "morphable": false, "help": "Keeps compression from raising background hiss and hum between phrases" }
   ]
 }

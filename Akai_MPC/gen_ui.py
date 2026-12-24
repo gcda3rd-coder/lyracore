@@ -24,7 +24,7 @@ PAGES = [
               "Tune Mode", "Formant Keep", "Range Low", "Range High",
               "Transpose", "Fine Tune", "Formant", "Fmt Shift"]),
     ("CLEAN UP", ["Cleanup", "Noise Red", "NR Sense", "NR Smooth",
-                 "Hum Freq", "Hum Remove", "Room Noise", E,
+                 "Hum Freq", "Hum Remove", "Room Noise", "Floor Guard",
                  "Gate Thresh", "Gate Range", E, E,
                  "De-Reverb", "DeVerb Amt", "DeVerb Tail", "DeVerb Sens"]),
     ("EQ", ["EQ", "Low Cut", "LowCut Slope", E,

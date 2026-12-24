@@ -73,7 +73,7 @@ int main(int argc, char** argv) {
                 own += !(n.equalsIgnoreCase("Bypass") || n.containsIgnoreCase("program"));
             }
             std::printf("  %d Lyricore parameters (+%d added by the host)\n", own, p->getParameters().size() - own);
-            CHECK(own == 184);   // 176 + EQ bands 5 and 6
+            CHECK(own == 185);   // 176 + EQ bands 5 and 6 + Floor Guard
             CHECK(p->getNumPrograms() == 55);
             CHECK(p->hasEditor());
         }

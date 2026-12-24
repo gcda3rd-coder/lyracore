@@ -2,7 +2,7 @@
 
 Generated from `Shared_Parameters/include/lyricore/params/Params.def` by `param_export md`. Do not edit by hand.
 
-184 parameters. Flags: **A** automatable, **M** Sound Morph Wheel can move it, **X** paused in Tracking mode (value kept), **D** desktop edition only.
+185 parameters. Flags: **A** automatable, **M** Sound Morph Wheel can move it, **X** paused in Tracking mode (value kept), **D** desktop edition only.
 
 ## Global
 
@@ -302,3 +302,9 @@ Generated from `Shared_Parameters/include/lyricore/params/Params.def` by `param_
 | 181 | `eq.b6Freq` | B6 Freq | 20Hz to 20.0kHz (log) | 5.00kHz | AD | Band 6 frequency |
 | 182 | `eq.b6Gain` | B6 Gain | -18dB to +18dB | +0.0dB | AD | Band 6 gain |
 | 183 | `eq.b6Q` | B6 Q | 0.10 to 18.0 (log) | 1.00 | AD | Band 6 bandwidth |
+
+## Global
+
+| # | ID | Name | Range | Default | Flags | Description |
+|---|---|---|---|---|---|---|
+| 184 | `global.floorGuard` | Floor Guard | Off / On | On | A | Keeps compression from raising background hiss and hum between phrases |

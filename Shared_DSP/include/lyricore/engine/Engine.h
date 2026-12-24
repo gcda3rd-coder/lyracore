@@ -21,6 +21,7 @@
 #include "lyricore/modules/IntelligentModules.h"
 #include "lyricore/modules/PitchModule.h"
 #include "lyricore/morph/MorphEngine.h"
+#include "lyricore/engine/FloorGuard.h"
 #include "lyricore/params/ParameterState.h"
 
 #include <array>
@@ -94,6 +95,7 @@ public:
     float dynEqGainDb(int band) const noexcept { return dynEq_.bandGainDb(band & 1); }
     float deEssLowDb() const noexcept { return deEss_.lowReductionDb(); }
     float deEssHighDb() const noexcept { return deEss_.highReductionDb(); }
+    float floorGuardDb() const noexcept { return guardDb_.load(std::memory_order_relaxed); }   // 0 or negative
 
     // MIDI-guided correction (desktop). Any thread.
     void midiNoteOn(int note) noexcept { midi_.noteOn(note); }
@@ -170,6 +172,8 @@ private:
     dsp::SvfCoeffs kShelf_, kHp_;
     dsp::Svf kDry_[2], kProc_[2];
     float msDry_ = 0.f, msProc_ = 0.f, msA_ = 0.f;
+    NoiseFloorGuard guard_;
+    std::atomic<float> guardDb_{ 0.f };
 
     EngineMeters meters_;
     float bufL_[kControlBlock], bufR_[kControlBlock];
