@@ -30,7 +30,7 @@ juce_add_plugin(Lyricore
     PLUGIN_CODE Lyr1
     PRODUCT_NAME "Lyricore"
     BUNDLE_ID "org.lyricore.vocalsuite"
-    VERSION 0.11.0
+    VERSION 0.11.1
     FORMATS ${LYRICORE_FORMATS}
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT TRUE
