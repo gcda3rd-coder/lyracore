@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# iPad edition: the Lyricore app with the AUv3 plug-in inside it (for GarageBand, AUM, Cubasis, Logic Pro for iPad).
+# Built unsigned on a GitHub Mac; the .ipa is signed on the owner's own computer when it is installed (Sideloadly or
+# AltStore with an Apple ID). Run it by hand: Actions > ios > Run workflow.
+name: ios
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ipad:
+    runs-on: macos-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure for iOS (Xcode, downloads JUCE 9.0.7)
+        run: |
+          cmake -S . -B build-ios -G Xcode -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 -DLYRICORE_BUILD_DESKTOP=ON -DLYRICORE_BUILD_TESTS=OFF \
+            -DLYRICORE_BUILD_TOOLS=OFF
+
+      - name: Build the app and the AUv3 (unsigned)
+        run: |
+          xcodebuild -project build-ios/Lyricore.xcodeproj -scheme Lyricore_Standalone -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tail -n 60
+          test "${PIPESTATUS[0]}" = 0
+
+      - name: Package as .ipa
+        run: |
+          app=$(find build-ios dd -type d -name "Lyricore.app" -path "*Release-iphoneos*" | head -n 1)
+          echo "app: $app"; test -n "$app"
+          ls "$app" "$app/PlugIns" || true
+          test -d "$app/PlugIns/Lyricore.appex" || { echo "AUv3 extension missing from the app"; exit 1; }
+          mkdir -p out/Payload && cp -R "$app" out/Payload/
+          (cd out && zip -qry Lyricore-iPad.ipa Payload)
+          cp docs/IPAD_INSTALL.txt out/ 2>/dev/null || true
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lyricore-iPad
+          path: |
+            out/Lyricore-iPad.ipa
+            out/IPAD_INSTALL.txt

@@ -12,9 +12,15 @@ else()
     FetchContent_MakeAvailable(JUCE)
 endif()
 
-set(LYRICORE_FORMATS VST3 Standalone)
-if(APPLE)
-    list(APPEND LYRICORE_FORMATS AU)
+# iPad (CMAKE_SYSTEM_NAME iOS): the Standalone app with the AUv3 inside it, for GarageBand, AUM, Cubasis, Logic for iPad
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    set(LYRICORE_FORMATS AUv3 Standalone)
+    set(LYRICORE_IOS ON)
+else()
+    set(LYRICORE_FORMATS VST3 Standalone)
+    if(APPLE)
+        list(APPEND LYRICORE_FORMATS AU)
+    endif()
 endif()
 
 juce_add_plugin(Lyricore
@@ -33,7 +39,14 @@ juce_add_plugin(Lyricore
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
     COPY_PLUGIN_AFTER_BUILD FALSE
     VST3_CATEGORIES Fx Dynamics Pitch Shift
-    AU_MAIN_TYPE kAudioUnitType_MusicEffect)
+    AU_MAIN_TYPE kAudioUnitType_MusicEffect
+    MICROPHONE_PERMISSION_ENABLED TRUE
+    MICROPHONE_PERMISSION_TEXT "Lyricore processes your voice from the microphone."
+    IPHONE_SCREEN_ORIENTATIONS UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+    IPAD_SCREEN_ORIENTATIONS UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+    TARGETED_DEVICE_FAMILY "1,2"
+    REQUIRES_FULL_SCREEN FALSE
+    BACKGROUND_AUDIO_ENABLED TRUE)
 
 set(LYRICORE_DESKTOP_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Source/LyricoreParameter.cpp
@@ -52,6 +65,10 @@ target_compile_definitions(Lyricore PUBLIC
 target_link_libraries(Lyricore PRIVATE lyricore_dsp
     juce::juce_audio_utils juce::juce_audio_processors juce::juce_gui_basics
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)
+
+if(LYRICORE_IOS)
+    return()   # the console test apps below are desktop only; the iPad build is tested through the desktop builds
+endif()
 
 # Plugin tests: the processor and editor in a console app (no host needed; the editor test needs a display,
 # e.g. xvfb-run on Linux CI).

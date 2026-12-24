@@ -1,0 +1,23 @@
+Lyricore for iPad (AUv3) - installing from a Windows PC
+========================================================
+
+Lyricore-iPad.ipa is the Lyricore app with the AUv3 plug-in inside it. It is not signed: Apple only lets an app
+onto an iPad after it is signed with an Apple ID, so you sign it yourself while installing. A free Apple ID works.
+
+You need: the iPad, its USB cable, a Windows PC, and a free Apple ID.
+
+1. On the PC, install Apple's iTunes (from apple.com, not the Microsoft Store version) so Windows can talk to the
+   iPad. Plug the iPad in and tap "Trust" on the iPad.
+2. Install Sideloadly (sideloadly.io) on the PC and open it.
+3. Drag Lyricore-iPad.ipa onto Sideloadly, pick your iPad, type your Apple ID and click Start.
+   (Sideloadly signs the app with your Apple ID on your PC; your password goes to Apple only.)
+4. On the iPad: Settings > General > VPN & Device Management > tap your Apple ID > Trust.
+   On iPadOS 16 or later also turn on Settings > Privacy & Security > Developer Mode and restart when asked.
+5. Open the Lyricore app once (it lets iPadOS find the plug-in). Then in GarageBand, AUM, Cubasis or Logic Pro
+   for iPad, add Lyricore from the Audio Unit effects list on a vocal track.
+
+Free Apple ID limits (Apple's rules, not Lyricore's):
+- The signature lasts 7 days. After that the app will not open: plug in and click Start in Sideloadly again
+  (your settings and presets are kept). Sideloadly can refresh it automatically while the PC is on the same Wi-Fi.
+- At most 3 sideloaded apps at once.
+A paid Apple Developer account ($99/year) makes the signature last a year.
