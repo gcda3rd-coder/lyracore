@@ -114,7 +114,8 @@ def check(ui):
                 shown.add(c["param"])
     if len(ui["pages"]) > 32:
         problems.append("more than 32 pages")
-    hidden = [p["name"] for p in PARAMS if p["name"] not in shown and p["name"] not in ("Meter View", "MIDI Guide")]
+    # desktop-only parameters (MIDI Guide, EQ bands 5-6) keep their defaults on the MPC and need no control there
+    hidden = [p["name"] for p in PARAMS if p["name"] not in shown and p["name"] != "Meter View" and not p.get("desktopOnly")]
     if hidden:
         problems.append("not on any page: " + ", ".join(hidden))
     return problems
