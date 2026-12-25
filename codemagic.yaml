@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Codemagic (codemagic.io) Mac builds, used because GitHub's Mac machines never started our jobs.
-# Start a build by hand in Codemagic: Lyricore app > Start new build > workflow "ipad".
+# Start a build by hand in Codemagic (Lyricore app > Start new build > workflow "ipad"), or push to the
+# ipad-build branch.
 # The .ipa is unsigned; it is signed on your own computer when you install it (Sideloadly + your Apple ID).
 workflows:
   ipad:
@@ -9,6 +10,14 @@ workflows:
     max_build_duration: 60
     environment:
       xcode: latest
+    triggering:   # only pushes to the ipad-build branch start this (so normal pushes don't use build minutes)
+      events:
+        - push
+      branch_patterns:
+        - pattern: ipad-build
+          include: true
+          source: true
+      cancel_previous_builds: true
     scripts:
       - name: CMake
         script: command -v cmake || brew install cmake
