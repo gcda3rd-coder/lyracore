@@ -9,7 +9,7 @@ on:
 
 jobs:
   ipad:
-    runs-on: macos-latest
+    runs-on: macos-15-intel   # Apple-chip Macs were at capacity for days; Intel Macs are a separate pool
     defaults:
       run:
         shell: bash
