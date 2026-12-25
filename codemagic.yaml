@@ -58,9 +58,16 @@ workflows:
           tail -n 20 xcodebuild.log
       - name: Package as .ipa
         script: |
-          app=$(find build-ios dd -type d -name "Lyricore.app" -path "*Release-iphoneos*" | head -n 1)
-          echo "app: $app"; test -n "$app"
-          test -d "$app/PlugIns/Lyricore.appex" || { echo "AUv3 extension missing from the app"; ls "$app"; exit 1; }
+          echo "apps and plug-ins built:"; find build-ios dd -type d \( -name "Lyricore.app" -o -name "*.appex" \) 2>/dev/null
+          app=$(find build-ios dd -type d -name "Lyricore.app" -not -path "*simulator*" 2>/dev/null | grep -v "/PlugIns/" | head -n 1)
+          test -n "$app" || { echo "Lyricore.app not found"; exit 1; }
+          echo "app: $app"
+          if [ ! -d "$app/PlugIns/Lyricore.appex" ]; then   # embed the AUv3 if Xcode didn't
+            appex=$(find build-ios dd -type d -name "Lyricore.appex" -not -path "*/Lyricore.app/*" -not -path "*simulator*" 2>/dev/null | head -n 1)
+            test -n "$appex" || { echo "AUv3 (Lyricore.appex) was not built"; exit 1; }
+            echo "embedding $appex"; mkdir -p "$app/PlugIns" && cp -R "$appex" "$app/PlugIns/"
+          fi
+          ls "$app" "$app/PlugIns"
           mkdir -p out/Payload && cp -R "$app" out/Payload/
           (cd out && zip -qry Lyricore-iPad.ipa Payload)
           cp docs/IPAD_INSTALL.txt out/ 2>/dev/null || true

@@ -31,7 +31,7 @@ jobs:
 
       - name: Package as .ipa
         run: |
-          app=$(find build-ios dd -type d -name "Lyricore.app" -path "*Release-iphoneos*" | head -n 1)
+          app=$(find build-ios dd -type d -name "Lyricore.app" -not -path "*simulator*" | grep -v "/PlugIns/" | head -n 1)
           echo "app: $app"; test -n "$app"
           ls "$app" "$app/PlugIns" || true
           test -d "$app/PlugIns/Lyricore.appex" || { echo "AUv3 extension missing from the app"; exit 1; }
