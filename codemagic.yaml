@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Codemagic (codemagic.io) Mac builds, used because GitHub's Mac machines never started our jobs.
+# Start a build by hand in Codemagic: Lyricore app > Start new build > workflow "ipad".
+# The .ipa is unsigned; it is signed on your own computer when you install it (Sideloadly + your Apple ID).
+workflows:
+  ipad:
+    name: Lyricore for iPad (app + AUv3, unsigned)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: CMake
+        script: command -v cmake || brew install cmake
+      - name: Configure for iOS (downloads JUCE)
+        script: |
+          cmake -S . -B build-ios -G Xcode -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 -DLYRICORE_BUILD_DESKTOP=ON -DLYRICORE_BUILD_TESTS=OFF \
+            -DLYRICORE_BUILD_TOOLS=OFF
+      - name: Build the app and the AUv3 (unsigned)
+        script: |
+          set -o pipefail
+          xcodebuild -project build-ios/Lyricore.xcodeproj -scheme Lyricore_Standalone -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tail -n 80
+      - name: Package as .ipa
+        script: |
+          app=$(find build-ios dd -type d -name "Lyricore.app" -path "*Release-iphoneos*" | head -n 1)
+          echo "app: $app"; test -n "$app"
+          test -d "$app/PlugIns/Lyricore.appex" || { echo "AUv3 extension missing from the app"; ls "$app"; exit 1; }
+          mkdir -p out/Payload && cp -R "$app" out/Payload/
+          (cd out && zip -qry Lyricore-iPad.ipa Payload)
+          cp docs/IPAD_INSTALL.txt out/ 2>/dev/null || true
+          ls -la out
+    artifacts:
+      - out/Lyricore-iPad.ipa
+      - out/IPAD_INSTALL.txt
