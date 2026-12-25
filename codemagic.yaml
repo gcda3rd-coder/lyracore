@@ -20,7 +20,11 @@ workflows:
       - name: Build the app and the AUv3 (unsigned)
         script: |
           set -o pipefail
-          xcodebuild -project build-ios/Lyricore.xcodeproj -scheme Lyricore_Standalone -configuration Release \
+          proj=$(ls -d build-ios/*.xcodeproj | head -n 1); echo "project: $proj"
+          xcodebuild -list -project "$proj" | sed -n '/Schemes:/,$p' | head -n 30
+          scheme=$(xcodebuild -list -project "$proj" | sed -n '/Schemes:/,$p' | grep -E '^ +Lyricore_Standalone$' | head -n 1 | xargs)
+          test -n "$scheme" || { echo "no Lyricore_Standalone scheme"; exit 1; }
+          xcodebuild -project "$proj" -scheme "$scheme" -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath dd \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tail -n 80
       - name: Package as .ipa

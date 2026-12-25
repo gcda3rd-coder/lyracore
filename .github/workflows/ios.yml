@@ -24,7 +24,7 @@ jobs:
 
       - name: Build the app and the AUv3 (unsigned)
         run: |
-          xcodebuild -project build-ios/Lyricore.xcodeproj -scheme Lyricore_Standalone -configuration Release \
+          xcodebuild -project build-ios/LyricoreVocalSuite.xcodeproj -scheme Lyricore_Standalone -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath dd \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tail -n 60
           test "${PIPESTATUS[0]}" = 0
