@@ -20,6 +20,7 @@ inline constexpr const char* kScale[]       = { "Chromatic", "Major", "Minor", "
                                                 "Maj Pent", "Min Pent", "Blues", "Dorian", "Mixolyd",
                                                 "Phrygian" };
 inline constexpr const char* kPitchMode[]   = { "Natural", "Robotic" };
+inline constexpr const char* kTuneSound[]   = { "Modern", "Natural", "Classic" };
 inline constexpr const char* kCharacter[]   = { "Natural", "Modern Rap", "Melodic Rap", "Hard Tune", "R&B",
                                                 "Pop", "Robotic", "Vintage", "Deep Vocal", "Bright Vocal" };
 

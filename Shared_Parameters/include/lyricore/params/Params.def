@@ -251,3 +251,6 @@ LYR_FLOAT (EqB6Q,          "eq.b6Q",            "B6 Q",         EQ, Log, 0.1f, 1
 
 // ---------------------------------------------------------------- Floor Guard (added in 0.11)
 LYR_BOOL  (FloorGuard,     "global.floorGuard", "Floor Guard",  Global, true, pf::A, "Keeps compression from raising background hiss and hum between phrases")
+
+// ---------------------------------------------------------------- Tune Sound (added in 0.12)
+LYR_CHOICE(PitchSound,     "pitch.sound",       "Tune Sound",   Pitch, kTuneSound, 0, pf::A, "How the correction is made: Modern (keeps your tone, PSOLA), Natural (classic method that keeps your tone) or Classic (the 1997 hard-tune sound: the voice's tone moves with the pitch). Natural and Classic work in Mix mode; Tracking always uses Modern")

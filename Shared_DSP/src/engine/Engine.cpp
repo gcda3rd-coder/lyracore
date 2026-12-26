@@ -263,7 +263,7 @@ void Engine::drainParameterChanges() noexcept {
         cache_.v[p] = v;
         // These change latency, so they go through the flush-and-fade global transition.
         if (p == Mode || p == Oversample || p == ChainOrder || p == NrEnable || p == DrvEnable ||
-            p == PitchEnable || p == FmtEnable || p == MorphEnable) { requestGlobalChange(); return; }
+            p == PitchEnable || p == FmtEnable || p == MorphEnable || p == PitchSound) { requestGlobalChange(); return; }
         if (p == PitchCharacter) {
             // Choosing a vocal character writes its settings into the pitch controls (lock-free; the host
             // sees the new values like any other change, and the user can edit them afterwards). Restoring

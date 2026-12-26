@@ -538,3 +538,76 @@ TEST(pitch_and_morph_are_realtime_safe) {
     }
     CHECK(allocationsDuringGuard() == 0);
 }
+
+TEST(tune_sound_natural_and_classic) {
+    // Natural and Classic (Mix mode): the same correction by the classic methods. Natural keeps the voice's tone
+    // when the pitch moves; Classic resamples, so its tone moves with the pitch (the 1997 sound).
+    for (float sound : { 1.f, 2.f }) {
+        auto e = pitchEngine();
+        e->params().set(Mode, 1.f);
+        e->params().set(PitchSound, sound);
+        e->prepare(SR, 512);
+        settle(*e);
+        const auto in = voice(1.5, 449.0);   // A4 +34 cents
+        std::vector<float> L, R;
+        run(*e, in, L, R, 256);
+        const double out = measureF0(L, size_t(SR * 0.8), int(SR * 0.5), 400, 480);
+        std::printf("    %s: 449 Hz -> %.2f Hz (%+.1f c from A4), latency %d\n", sound == 1.f ? "Natural" : "Classic", out,
+                    cents(out, 440.0), e->latencySamples());
+        CHECK(std::fabs(cents(out, 440.0)) < 8.0);
+    }
+    // +5 semitones: Natural's spectral centroid barely moves, Classic's moves up with the pitch
+    double ratio[2];
+    for (int k = 0; k < 2; ++k) {
+        auto e = pitchEngine();
+        e->params().set(Mode, 1.f);
+        e->params().set(PitchSound, float(k + 1));
+        e->params().set(PitchScale, 0.f);
+        e->params().set(PitchTranspose, 5.f);
+        e->prepare(SR, 512);
+        settle(*e);
+        const auto in = voice(1.5, 220.0, 900.0);
+        std::vector<float> L, R;
+        run(*e, in, L, R, 256);
+        ratio[k] = centroid(L, size_t(SR * 0.8), int(SR * 0.4)) / centroid(in, size_t(SR * 0.8), int(SR * 0.4));
+    }
+    std::printf("    +5 st: tone (centroid) x%.2f Natural, x%.2f Classic\n", ratio[0], ratio[1]);
+    CHECK(ratio[0] < 1.15 && ratio[1] > 1.2);
+}
+
+TEST(tune_sound_latency_and_tracking) {
+    // the latency reported with Classic matches the audio; Tracking mode keeps Modern (and its low latency)
+    auto e = bareEngine(SR);
+    e->params().set(Mode, 1.f);
+    e->params().set(PitchEnable, 1.f);
+    e->params().set(PitchStrength, 0.f);
+    e->params().set(PitchSound, 2.f);
+    e->prepare(SR, 512);
+    settle(*e);
+    const int lat = e->latencySamples();
+    auto in = voice(1.2, 200.0);
+    for (size_t i = 0; i < in.size(); ++i) {
+        const double ph = std::fmod(i / SR, 0.15);
+        in[i] *= float(ph < 0.06 ? std::pow(std::sin(kPi * ph / 0.06), 2) : 0.0);
+    }
+    std::vector<float> L, R;
+    run(*e, in, L, R, 256);
+    int best = 0; double bestC = -1;
+    for (int d = std::max(0, lat - 1200); d <= lat + 1200; ++d) {
+        double c = 0;
+        for (size_t i = size_t(SR * 0.4); i < size_t(SR * 0.9); i += 4) c += double(in[i]) * in[i] * double(L[i + size_t(d)]) * L[i + size_t(d)];
+        if (c > bestC) { bestC = c; best = d; }
+    }
+    std::printf("    Classic in Mix: reported %d samples, measured %d\n", lat, best);
+    CHECK(std::abs(best - lat) <= 48);
+    auto t = bareEngine(SR);
+    t->params().set(Mode, 0.f);
+    t->params().set(PitchEnable, 1.f);
+    t->prepare(SR, 512);
+    settle(*t);
+    const int modern = t->latencySamples();
+    t->params().set(PitchSound, 2.f);
+    settle(*t);
+    std::printf("    Tracking: %d samples with Modern, %d with Classic chosen (Modern is used)\n", modern, t->latencySamples());
+    CHECK(t->latencySamples() == modern);
+}

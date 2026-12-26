@@ -23,6 +23,7 @@ PAGES = [
               "Retune Spd", "Humanize", "Transition", "Strength",
               "Tune Mode", "Formant Keep", "Range Low", "Range High",
               "Transpose", "Fine Tune", "Formant", "Fmt Shift"]),
+    ("PITCH 2", ["Tune Sound", E, E, E]),
     ("CLEAN UP", ["Cleanup", "Noise Red", "NR Sense", "NR Smooth",
                  "Hum Freq", "Hum Remove", "Room Noise", "Floor Guard",
                  "Gate Thresh", "Gate Range", E, E,

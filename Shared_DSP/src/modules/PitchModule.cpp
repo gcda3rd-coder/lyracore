@@ -195,6 +195,8 @@ void PitchCorrector::prepare(const PrepareInfo& info) {
     window_ = windowMix_;
     hop_ = 256 * scale;
     latency_ = latencyMix_;
+    classic_.prepare(sr_, 70.0, 1000.0);
+    latencyClassic_ = classic_.latency();
     reset();
 }
 
@@ -224,6 +226,10 @@ void PitchCorrector::selectConfig(const ParamCache& c) noexcept {
     window_ = tracking_ ? windowTrk_ : windowMix_;
     hop_ = (tracking_ ? 128 : 256) * scale;
     latency_ = tracking_ ? latencyTrk_ : latencyMix_;
+    // Natural and Classic need a little more look-ahead than Modern: Mix mode only (Tracking keeps its low latency)
+    useClassic_ = c.idx(PitchSound) != 0 && !tracking_;
+    if (useClassic_) latency_ = std::max(latency_, latencyClassic_);
+    if (useClassic_) classic_.prepare(sr_, 70.0, 1000.0);   // only inside the muted transition (allocates nothing new)
     reset();
 }
 
@@ -231,6 +237,13 @@ void PitchCorrector::update(const ParamCache& c) noexcept {
     key_ = c.idx(PitchKey);
     scale_ = c.idx(PitchScale);
     robotic_ = c.idx(PitchMode) == 1;
+    sound_ = c.idx(PitchSound);
+    classic_.sound = sound_ == 2 ? classictune::Corrector::classic : classictune::Corrector::natural;
+    classic_.speedMs = robotic_ ? 0.0 : double(c[PitchSpeed]);
+    classic_.humanize = robotic_ ? 0.0 : double(c.pct(PitchHumanize));
+    classic_.strength = double(c.pct(PitchStrength));
+    classic_.transpose = c.on(PitchEnable) ? std::round(double(c[PitchTranspose])) : 0.0;
+    classic_.setScale(c.idx(PitchKey), kScaleMasks[std::clamp(c.idx(PitchScale), 0, 10)]);
     keepFormant_ = c.on(PitchFormantKeep);
     midi_ = c.on(PitchMidi);
     speedMs_ = c[PitchSpeed];
@@ -391,6 +404,35 @@ float PitchCorrector::markCorr(double ref, double pos, int half, int stride) con
 
 void PitchCorrector::process(float* L, float* R, int n) noexcept {
     if (!active_) return;
+    if (useClassic_) {
+        // the classic correction: its output (classic latency) goes into the ring where the input it came from
+        // was written, and is read out at the shared latency with the same wet ramp as Modern
+        const int lc = classic_.latency();
+        for (int i = 0; i < n; ++i) {
+            const size_t w = size_t(t_ & mask_);
+            inL_[w] = L[i];
+            inR_[w] = R[i];
+            float l = L[i], r = R[i];
+            classic_.process(&l, &r, 1);
+            const int64_t src = t_ - lc;
+            if (src >= 0) { accL_[size_t(src & mask_)] = l; accR_[size_t(src & mask_)] = r; }
+            ++t_;
+            const int64_t o = t_ - 1 - latency_;
+            if (o >= 0) {
+                const size_t rr = size_t(o & mask_);
+                wet_ += (wetTarget_ - wet_) * wetCoef_;
+                if (std::fabs(wetTarget_ - wet_) < 1e-5f) wet_ = wetTarget_;
+                L[i] = wet_ * accL_[rr] + (1.f - wet_) * inL_[rr];
+                R[i] = wet_ * accR_[rr] + (1.f - wet_) * inR_[rr];
+                accL_[rr] = accR_[rr] = 0.f;
+            } else {
+                L[i] = R[i] = 0.f;
+            }
+        }
+        outHz_.store(float(classic_.detectedHz()), std::memory_order_relaxed);
+        outCents_.store(float(classic_.correctionCents()), std::memory_order_relaxed);
+        return;
+    }
     const float unvoicedPeriod = float(sr_ * 0.005);
     for (int i = 0; i < n; ++i) {
         const size_t w = size_t(t_ & mask_);

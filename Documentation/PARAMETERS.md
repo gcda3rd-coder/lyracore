@@ -2,7 +2,7 @@
 
 Generated from `Shared_Parameters/include/lyricore/params/Params.def` by `param_export md`. Do not edit by hand.
 
-185 parameters. Flags: **A** automatable, **M** Sound Morph Wheel can move it, **X** paused in Tracking mode (value kept), **D** desktop edition only.
+186 parameters. Flags: **A** automatable, **M** Sound Morph Wheel can move it, **X** paused in Tracking mode (value kept), **D** desktop edition only.
 
 ## Global
 
@@ -308,3 +308,9 @@ Generated from `Shared_Parameters/include/lyricore/params/Params.def` by `param_
 | # | ID | Name | Range | Default | Flags | Description |
 |---|---|---|---|---|---|---|
 | 184 | `global.floorGuard` | Floor Guard | Off / On | On | A | Keeps compression from raising background hiss and hum between phrases |
+
+## Pitch Correction
+
+| # | ID | Name | Range | Default | Flags | Description |
+|---|---|---|---|---|---|---|
+| 185 | `pitch.sound` | Tune Sound | Modern, Natural, Classic | Modern | A | How the correction is made: Modern (keeps your tone, PSOLA), Natural (classic method that keeps your tone) or Classic (the 1997 hard-tune sound: the voice's tone moves with the pitch). Natural and Classic work in Mix mode; Tracking always uses Modern |

@@ -67,7 +67,7 @@ MainPage::MainPage(LyricoreProcessor& p)
       pitch_(p.engine()) {
     addAndMakeVisible(wheel_);
     addAndMakeVisible(pitch_);
-    for (auto id : { "pitch.enable", "pitch.character", "pitch.key", "pitch.scale", "pitch.speed", "pitch.humanize" })
+    for (auto id : { "pitch.enable", "pitch.character", "pitch.key", "pitch.scale", "pitch.sound", "pitch.speed", "pitch.humanize" })
         pitchControls_.push_back(control(p, id));
     for (auto id : { "global.inputGain", "fet.amount", "opto.amount", "sat.drive", "body.air", "rev.mix", "dly.mix",
                      "st.width", "global.outputGain" })
@@ -117,8 +117,8 @@ void MainPage::resized() {
     pf.flexWrap = juce::FlexBox::Wrap::wrap;
     pf.alignContent = juce::FlexBox::AlignContent::flexStart;
     pf.items.add(juce::FlexItem(*pitchControls_[0]).withWidth(130).withHeight(26).withMargin(3));
-    for (size_t i = 1; i < 4; ++i) pf.items.add(juce::FlexItem(*pitchControls_[i]).withWidth(124).withHeight(46).withMargin(3));
-    for (size_t i = 4; i < pitchControls_.size(); ++i) pf.items.add(juce::FlexItem(*pitchControls_[i]).withWidth(78).withHeight(92).withMargin(2));
+    for (size_t i = 1; i < 5; ++i) pf.items.add(juce::FlexItem(*pitchControls_[i]).withWidth(124).withHeight(46).withMargin(3));
+    for (size_t i = 5; i < pitchControls_.size(); ++i) pf.items.add(juce::FlexItem(*pitchControls_[i]).withWidth(78).withHeight(92).withMargin(2));
     pf.performLayout(right.removeFromTop(160));
     right.removeFromTop(8);
     juce::FlexBox tf;

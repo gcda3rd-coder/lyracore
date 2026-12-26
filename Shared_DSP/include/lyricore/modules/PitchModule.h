@@ -14,7 +14,9 @@
 
 #include "lyricore/dsp/Fft.h"
 #include "lyricore/engine/Module.h"
+#include "lyricore/modules/ClassicTune.h"
 
+#include <algorithm>
 #include <atomic>
 #include <cstdint>
 #include <vector>
@@ -61,7 +63,7 @@ public:
     void update(const ParamCache& c) noexcept override;
     void process(float* L, float* R, int n) noexcept override;
     int latency() const noexcept override { return active_ ? latency_ : 0; }
-    int maxLatency() const noexcept { return latencyMix_; }
+    int maxLatency() const noexcept { return std::max(latencyMix_, latencyClassic_); }
     // Latency-changing: called by the engine only while its output is muted.
     void selectConfig(const ParamCache& c) noexcept;
 
@@ -109,6 +111,11 @@ private:
     float speedMs_ = 40.f, humanize_ = 0.3f, transitionMs_ = 60.f, strength_ = 1.f, transpose_ = 0.f, detune_ = 0.f;
     float formantShift_ = 0.f, engage_ = 0.f;
     bool pitchOn_ = false;
+    // Tune Sound Natural / Classic (Mix mode): the classic correction, written into accL_/accR_ in time with the
+    // input so the rest of the path (wet ramp, latency) is shared
+    classictune::Corrector classic_;
+    int sound_ = 0, latencyClassic_ = 0;
+    bool useClassic_ = false;
     // Wet amount: 0 = the delayed input passes through untouched (Morph Wheel on but not at Hard Tune,
     // Formant at 0 st), 1 = resynthesised. Ramped so engaging never clicks.
     float wet_ = 0.f, wetTarget_ = 0.f, wetCoef_ = 0.f;

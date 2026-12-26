@@ -190,6 +190,24 @@
    ]
   },
   {
+   "name": "PITCH 2",
+   "controls": [
+    {
+     "param": "Tune Sound",
+     "widget": "switch"
+    },
+    {
+     "widget": "empty"
+    },
+    {
+     "widget": "empty"
+    },
+    {
+     "widget": "empty"
+    }
+   ]
+  },
+  {
    "name": "CLEAN UP",
    "controls": [
     {
