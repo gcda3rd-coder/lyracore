@@ -62,6 +62,17 @@ public:
     void loadPreset(int index);                     // also tells the host about every changed value
     int currentPreset() const noexcept { return currentPreset_; }
     bool presetEdited() const;
+
+    // Your own presets: every setting (and the morph positions) saved as a file in Documents/Lyricore/Presets, listed
+    // under "My presets". Works the same in any host. Message thread only.
+    static juce::File userPresetFolder();
+    static juce::Array<juce::File> userPresets();          // sorted by name
+    bool saveUserPreset(const juce::String& name);         // replaces one with the same name
+    bool loadUserPreset(const juce::File&);
+    bool deleteUserPreset(const juce::File&);
+    bool renameUserPreset(const juce::File&, const juce::String& newName);
+    const juce::String& userPresetName() const noexcept { return userName_; }   // "" = a factory preset is loaded
+    bool userPresetEdited() const;
     void syncParametersToHost();                    // pushes engine-written values to host + UI
 
     // Display settings for the visual EQ (zoom, analyser speed and tilt, peak hold). Saved with the session; they
@@ -82,6 +93,8 @@ private:
     std::vector<LyricoreParameter*> params_;   // owned by AudioProcessor
     std::atomic<int> engineLatency_ { 0 };
     int currentPreset_ = 0;
+    juce::String userName_;                    // the user preset loaded, if any
+    std::vector<float> userValues_;            // its settings, to tell when they've been changed
     ViewPrefs view_;
     juce::AudioBuffer<float> bypassDelay_;     // keeps bypass sample-aligned with the reported latency
     int bypassWrite_ = 0;

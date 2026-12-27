@@ -20,6 +20,7 @@ public:
     void resized() override;
     void paint(juce::Graphics&) override;
     void showMenu();
+    void saveAs();
 
 private:
     void timerCallback() override { repaint(); }

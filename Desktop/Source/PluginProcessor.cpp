@@ -118,16 +118,84 @@ const juce::String LyricoreProcessor::getProgramName(int index) {
 void LyricoreProcessor::loadPreset(int index) {
     presets::apply(engine_->params(), index);
     currentPreset_ = index;
+    userName_.clear();
     syncParametersToHost();
     updateHostDisplay(ChangeDetails().withProgramChanged(true));
 }
 
 bool LyricoreProcessor::presetEdited() const { return !presets::matches(engine_->params(), currentPreset_); }
 
+juce::File LyricoreProcessor::userPresetFolder() {
+    return juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("Lyricore").getChildFile("Presets");
+}
+
+juce::Array<juce::File> LyricoreProcessor::userPresets() {
+    auto files = userPresetFolder().findChildFiles(juce::File::findFiles, false, "*.lyricore");
+    std::sort(files.begin(), files.end(), [](const juce::File& a, const juce::File& b) {
+        return a.getFileNameWithoutExtension().compareNatural(b.getFileNameWithoutExtension()) < 0; });
+    return files;
+}
+
+namespace {
+std::vector<float> valuesOf(const params::ParameterState& st) {
+    std::vector<float> v;
+    for (int i = 0; i < kNumParams; ++i) v.push_back(st.get(ParamId(i)));
+    return v;
+}
+juce::String legalName(const juce::String& n) { return juce::File::createLegalFileName(n.trim()).substring(0, 64); }
+} // namespace
+
+bool LyricoreProcessor::saveUserPreset(const juce::String& name) {
+    const auto n = legalName(name);
+    if (n.isEmpty()) return false;
+    auto xml = stateToXml();
+    xml->setAttribute("userPreset", n);
+    if (auto* v = xml->getChildByName("View")) xml->removeChildElement(v, true);   // how it's drawn isn't part of a preset
+    auto dir = userPresetFolder();
+    if (!dir.createDirectory()) return false;
+    if (!xml->writeTo(dir.getChildFile(n + ".lyricore"))) return false;
+    userName_ = n;
+    userValues_ = valuesOf(engine_->params());
+    return true;
+}
+
+bool LyricoreProcessor::loadUserPreset(const juce::File& f) {
+    auto xml = juce::XmlDocument::parse(f);
+    if (!xml || !xml->hasTagName("Lyricore")) return false;
+    const auto keepView = view_;
+    stateFromXml(*xml);
+    view_ = keepView;
+    userName_ = f.getFileNameWithoutExtension();
+    userValues_ = valuesOf(engine_->params());
+    syncParametersToHost();
+    updateHostDisplay(ChangeDetails().withProgramChanged(true));
+    return true;
+}
+
+bool LyricoreProcessor::deleteUserPreset(const juce::File& f) {
+    if (!f.isAChildOf(userPresetFolder()) || !f.moveToTrash()) return false;
+    if (f.getFileNameWithoutExtension() == userName_) userName_.clear();
+    return true;
+}
+
+bool LyricoreProcessor::renameUserPreset(const juce::File& f, const juce::String& newName) {
+    const auto n = legalName(newName);
+    if (n.isEmpty() || !f.isAChildOf(userPresetFolder())) return false;
+    auto dest = f.getSiblingFile(n + ".lyricore");
+    if (dest.exists() || !f.moveFileTo(dest)) return false;
+    if (f.getFileNameWithoutExtension() == userName_) userName_ = n;
+    return true;
+}
+
+bool LyricoreProcessor::userPresetEdited() const {
+    return userName_.isNotEmpty() && valuesOf(engine_->params()) != userValues_;
+}
+
 std::unique_ptr<juce::XmlElement> LyricoreProcessor::stateToXml() const {
     auto xml = std::make_unique<juce::XmlElement>("Lyricore");
     xml->setAttribute("format", 1);
     xml->setAttribute("preset", presets::get(currentPreset_).name);
+    if (userName_.isNotEmpty()) xml->setAttribute("user", userName_);
     auto& st = engine_->params();
     for (int i = 0; i < kNumParams; ++i) {
         auto* e = xml->createNewChildElement("P");
@@ -190,6 +258,19 @@ void LyricoreProcessor::stateFromXml(const juce::XmlElement& xml) {
                                        float(e->getDoubleAttribute("depth")));
     const int p = presets::find(xml.getStringAttribute("preset").toRawUTF8());
     currentPreset_ = p >= 0 ? p : 0;
+    // a session made with one of your presets: it shows its name (and "(edited)" against the saved file)
+    userName_ = xml.getStringAttribute("user");
+    userValues_.clear();
+    if (userName_.isNotEmpty()) {
+        if (auto saved = juce::XmlDocument::parse(userPresetFolder().getChildFile(userName_ + ".lyricore"))) {
+            params::ParameterState tmp;
+            for (auto* e : saved->getChildWithTagNameIterator("P")) {
+                const int idx = indexOf(e->getStringAttribute("id").toRawUTF8());
+                if (idx >= 0) tmp.setQuiet(ParamId(idx), float(e->getDoubleAttribute("v", kParams[idx].defaultValue)));
+            }
+            userValues_ = valuesOf(tmp);
+        }
+    }
 }
 
 void LyricoreProcessor::getStateInformation(juce::MemoryBlock& destData) {

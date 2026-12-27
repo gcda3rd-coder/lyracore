@@ -345,6 +345,49 @@ void testEditor(const juce::File& snapshotDir) {
 }
 } // namespace
 
+void testUserPresets() {
+    std::printf("my presets: save, list, load, edited, rename, delete, in a session\n");
+    const auto name = juce::String("Test preset ") + juce::String(juce::Random::getSystemRandom().nextInt(1000000));
+    juce::MemoryBlock session;
+    {
+        LyricoreProcessor a;
+        a.loadPreset(presets::find("Silky R&B"));
+        a.param(PitchSpeed).setValueNotifyingHost(a.param(PitchSpeed).convertTo0to1(27.f));
+        a.param(RevMix).setValueNotifyingHost(a.param(RevMix).convertTo0to1(33.f));
+        a.engine().morph().storeSlot(2, 90.f, 0.5f);
+        CHECK(a.saveUserPreset(name));
+        CHECK(a.userPresetName() == name && !a.userPresetEdited());
+        bool listed = false;
+        for (auto& f : LyricoreProcessor::userPresets()) listed |= f.getFileNameWithoutExtension() == name;
+        CHECK(listed);
+        a.param(RevMix).setValueNotifyingHost(a.param(RevMix).convertTo0to1(12.f));
+        CHECK(a.userPresetEdited());
+        a.getStateInformation(session);
+    }
+    {
+        LyricoreProcessor b;   // a fresh copy: load it
+        CHECK(b.userPresetName().isEmpty());
+        const auto f = LyricoreProcessor::userPresetFolder().getChildFile(name + ".lyricore");
+        CHECK(b.loadUserPreset(f));
+        CHECK(std::abs(b.engine().params().get(PitchSpeed) - 27.f) < 0.5f && std::abs(b.engine().params().get(RevMix) - 33.f) < 0.5f);
+        float ang = 0, dep = 0;
+        CHECK(b.engine().morph().loadSlot(2, ang, dep) && std::abs(ang - 90.f) < 0.1f);
+        CHECK(b.userPresetName() == name && !b.userPresetEdited());
+        b.loadPreset(0);   // a factory preset: no longer "mine"
+        CHECK(b.userPresetName().isEmpty());
+    }
+    {
+        LyricoreProcessor c;   // a session saved with it (edited): shows the name and "(edited)"
+        c.setStateInformation(session.getData(), int(session.getSize()));
+        CHECK(c.userPresetName() == name && c.userPresetEdited());
+        const auto f = LyricoreProcessor::userPresetFolder().getChildFile(name + ".lyricore");
+        CHECK(c.renameUserPreset(f, name + " B") && c.userPresetName() == name + " B");
+        const auto g = LyricoreProcessor::userPresetFolder().getChildFile(name + " B.lyricore");
+        CHECK(g.existsAsFile() && !f.exists());
+        CHECK(c.deleteUserPreset(g) && !g.exists() && c.userPresetName().isEmpty());
+    }
+}
+
 int main(int argc, char** argv) {
     juce::ScopedJuceInitialiser_GUI init;
     bool gui = true;
@@ -357,6 +400,7 @@ int main(int argc, char** argv) {
     testHostView();
     testProcessingAndLatency();
     testSessionRoundTrip();
+    testUserPresets();
     testCharacterReachesHost();
     testMidiGuide();
     testRealtimeSafety();

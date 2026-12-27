@@ -17,7 +17,7 @@ PresetBar::PresetBar(LyricoreProcessor& p) : proc_(p) {
     for (auto* b : { &prev_, &next_, &name_ }) addAndMakeVisible(*b);
     prev_.setTooltip("Previous preset");
     next_.setTooltip("Next preset");
-    name_.setTooltip("Choose a factory preset");
+    name_.setTooltip("Choose a preset, or save your own settings (My presets)");
     prev_.onClick = [this] { proc_.loadPreset((proc_.currentPreset() + presets::count() - 1) % presets::count()); };
     next_.onClick = [this] { proc_.loadPreset((proc_.currentPreset() + 1) % presets::count()); };
     name_.onClick = [this] { showMenu(); };
@@ -34,9 +34,73 @@ void PresetBar::showMenu() {
         byCat[pr.category].addItem(i + 1, pr.name, true, i == proc_.currentPreset());
     }
     for (const auto& c : order) menu.addSubMenu(c, byCat[c]);
-    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&name_), [this](int r) {
-        if (r > 0) proc_.loadPreset(r - 1);
+    // your own presets
+    const auto mine = LyricoreProcessor::userPresets();
+    juce::PopupMenu my;
+    for (int i = 0; i < mine.size(); ++i)
+        my.addItem(10000 + i, mine[i].getFileNameWithoutExtension(), true, mine[i].getFileNameWithoutExtension() == proc_.userPresetName());
+    if (mine.isEmpty()) my.addItem(-1, "(none yet: save one below)", false);
+    menu.addSeparator();
+    menu.addSubMenu("My presets", my);
+    menu.addItem(9001, "Save current settings as a preset...");
+    const auto cur = proc_.userPresetName();
+    if (cur.isNotEmpty()) {
+        menu.addItem(9002, "Save changes to \"" + cur + "\"", proc_.userPresetEdited());
+        menu.addItem(9003, "Rename \"" + cur + "\"...");
+        menu.addItem(9004, "Delete \"" + cur + "\"");
+    }
+    menu.addItem(9005, "Show my presets folder");
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&name_), [this, mine](int r) {
+        const auto cur = proc_.userPresetName();
+        const auto curFile = LyricoreProcessor::userPresetFolder().getChildFile(cur + ".lyricore");
+        if (r >= 10000 && r - 10000 < mine.size()) proc_.loadUserPreset(mine[r - 10000]);
+        else if (r == 9001) saveAs();
+        else if (r == 9002) proc_.saveUserPreset(cur);
+        else if (r == 9003) {
+            auto* w = new juce::AlertWindow("Rename preset", "New name for \"" + cur + "\":", juce::MessageBoxIconType::NoIcon, this);
+            w->addTextEditor("name", cur);
+            w->addButton("Rename", 1, juce::KeyPress(juce::KeyPress::returnKey));
+            w->addButton("Cancel", 0, juce::KeyPress(juce::KeyPress::escapeKey));
+            w->enterModalState(true, juce::ModalCallbackFunction::create([this, w, curFile](int res) {
+                if (res == 1 && !proc_.renameUserPreset(curFile, w->getTextEditorContents("name")))
+                    juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon, "Lyricore", "Couldn't rename it (is that name taken?).");
+                repaint();
+            }), true);
+        }
+        else if (r == 9004) {
+            juce::AlertWindow::showOkCancelBox(juce::MessageBoxIconType::QuestionIcon, "Delete preset",
+                "Delete \"" + cur + "\"? It goes to the Recycle Bin / Trash.", "Delete", "Cancel", this,
+                juce::ModalCallbackFunction::create([this, curFile](int res) { if (res == 1) proc_.deleteUserPreset(curFile); repaint(); }));
+        }
+        else if (r == 9005) {
+            LyricoreProcessor::userPresetFolder().createDirectory();
+            LyricoreProcessor::userPresetFolder().startAsProcess();
+        }
+        else if (r > 0 && r <= presets::count()) proc_.loadPreset(r - 1);
+        repaint();
     });
+}
+
+void PresetBar::saveAs() {
+    auto* w = new juce::AlertWindow("Save preset", "Name your preset (it's kept in Documents/Lyricore/Presets):",
+                                    juce::MessageBoxIconType::NoIcon, this);
+    w->addTextEditor("name", proc_.userPresetName().isNotEmpty() ? proc_.userPresetName() : juce::String("My vocal"));
+    w->addButton("Save", 1, juce::KeyPress(juce::KeyPress::returnKey));
+    w->addButton("Cancel", 0, juce::KeyPress(juce::KeyPress::escapeKey));
+    w->enterModalState(true, juce::ModalCallbackFunction::create([this, w](int res) {
+        if (res != 1) return;
+        const auto n = w->getTextEditorContents("name").trim();
+        auto save = [this, n] {
+            if (!proc_.saveUserPreset(n))
+                juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon, "Lyricore", "Couldn't save the preset.");
+            repaint();
+        };
+        if (LyricoreProcessor::userPresetFolder().getChildFile(juce::File::createLegalFileName(n) + ".lyricore").exists())
+            juce::AlertWindow::showOkCancelBox(juce::MessageBoxIconType::QuestionIcon, "Replace preset", "\"" + n + "\" already exists. Replace it?",
+                                               "Replace", "Cancel", this, juce::ModalCallbackFunction::create([save](int r) { if (r == 1) save(); }));
+        else
+            save();
+    }), true);
 }
 
 void PresetBar::resized() {
@@ -48,7 +112,9 @@ void PresetBar::resized() {
 
 void PresetBar::paint(juce::Graphics&) {
     const auto& pr = presets::get(proc_.currentPreset());
-    const juce::String t = juce::String(pr.category) + "  /  " + pr.name + (proc_.presetEdited() ? "  (edited)" : "");
+    const juce::String t = proc_.userPresetName().isNotEmpty()
+        ? "My presets  /  " + proc_.userPresetName() + (proc_.userPresetEdited() ? "  (edited)" : "")
+        : juce::String(pr.category) + "  /  " + pr.name + (proc_.presetEdited() ? "  (edited)" : "");
     if (name_.getButtonText() != t) name_.setButtonText(t);
 }
 
