@@ -38,6 +38,7 @@ jobs:
           mkdir -p out/Payload && cp -R "$app" out/Payload/
           (cd out && zip -qry Lyricore-iPad.ipa Payload)
           cp docs/IPAD_INSTALL.txt out/ 2>/dev/null || true
+          cp "docs/Lyricore Manual.pdf" out/ 2>/dev/null || true
           ls -la out
 
       - uses: actions/upload-artifact@v4

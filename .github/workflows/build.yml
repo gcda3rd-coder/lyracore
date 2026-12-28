@@ -106,7 +106,7 @@ jobs:
           cp -R "$ART/Standalone" out/ 2>/dev/null || true
           cp -R "$ART/AU" out/ 2>/dev/null || true
           cp -R pluginval-logs out/ 2>/dev/null || true
-          cp LICENSE README.md out/
+          cp LICENSE README.md "docs/Lyricore Manual.pdf" out/
 
       - uses: actions/upload-artifact@v4
         if: always()
