@@ -185,7 +185,7 @@ void MainPage::resized() {
     pf.items.add(juce::FlexItem(*pitchControls_[0]).withWidth(130).withHeight(26).withMargin(3));
     for (size_t i = 1; i < 5; ++i) pf.items.add(juce::FlexItem(*pitchControls_[i]).withWidth(124).withHeight(46).withMargin(3));
     for (size_t i = 5; i < pitchControls_.size(); ++i) pf.items.add(juce::FlexItem(*pitchControls_[i]).withWidth(78).withHeight(92).withMargin(2));
-    pf.performLayout(right.removeFromTop(160));
+    pf.performLayout(right.removeFromTop(250));   // three rows: the switch and menus, then Tune Sound and the two knobs
     right.removeFromTop(8);
     juce::FlexBox tf;
     tf.flexWrap = juce::FlexBox::Wrap::wrap;
