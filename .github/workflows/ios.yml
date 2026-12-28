@@ -47,3 +47,4 @@ jobs:
           path: |
             out/Lyricore-iPad.ipa
             out/IPAD_INSTALL.txt
+            out/Lyricore Manual.pdf
