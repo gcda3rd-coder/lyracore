@@ -16,7 +16,9 @@ Every release must ship (or link to) the complete corresponding source of the ex
 | CMake, Ninja | Build | BSD-3 / Apache-2.0 | No |
 | Zig (`ziglang` Python package) | ARM cross-compile checks (also the MPC SDK's default toolchain) | MIT | No |
 
-No third-party source code is included in the repository today.
+| WORLD vocoder (M. Morise), commit c794856b537758a3d300757db2e5e31685a822c2 | Tune Sound "Best": CheapTrick spectral envelope, D4C aperiodicity and the streaming synthesizer (`Shared_DSP/third_party/world/`, also copied into the MPC build as `shared_world_*.cpp`) | Modified BSD (`Shared_DSP/third_party/world/LICENSE.txt`) | Yes, linked. Compatible with AGPLv3; the licence text ships with every download |
+
+Third-party source included: WORLD only (unmodified files, listed in `Shared_DSP/third_party/world/README.txt`).
 
 ## Planned
 

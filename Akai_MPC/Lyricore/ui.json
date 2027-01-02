@@ -197,7 +197,8 @@
      "widget": "switch"
     },
     {
-     "widget": "empty"
+     "param": "Voice Range",
+     "widget": "switch"
     },
     {
      "widget": "empty"

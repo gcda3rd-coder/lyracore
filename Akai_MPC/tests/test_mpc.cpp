@@ -57,6 +57,8 @@ void testDefaultsAndKnobFx() {
     LyricoreMPC p;
     lp::ParameterState ref;
     lpre::apply(ref, std::max(0, lpre::find("Clean Start")));
+    mpcTuneSound(ref);   // the MPC starts on Modern, not Best
+    CHECK(p.get(LyricoreMPC::mpcOf(lp::PitchSound)) == float(kMpcTuneSound));
     int bad = 0;
     for (int s = 0; s < lp::kNumParams; ++s)
         if (std::fabs(p.get(LyricoreMPC::mpcOf(s)) - ref.get(lp::ParamId(s))) > 1e-3f * (1.f + std::fabs(ref.get(lp::ParamId(s))))) ++bad;
@@ -78,6 +80,7 @@ void testPresetChoice() {
     render(*p, 40);                                  // the mirror runs about 15 times a second
     lp::ParameterState ref;
     lpre::apply(ref, target);
+    mpcTuneSound(ref);
     int bad = 0;
     for (int s = 0; s < lp::kNumParams; ++s) {
         if (lpre::preservedOnLoad(lp::ParamId(s))) continue;

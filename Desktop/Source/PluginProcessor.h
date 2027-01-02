@@ -6,6 +6,7 @@
 // parameters to the host, reports latency, routes MIDI notes to the pitch engine's MIDI guide, saves
 // and restores sessions, and offers the factory presets as host programs.
 #pragma once
+#include <functional>
 
 #include <cstddef>
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -55,6 +56,12 @@ public:
 
     // for the editor (message thread)
     engine::Engine& engine() noexcept { return *engine_; }
+    // Set by a host that has a note editor (Roomtune Studio Suite): the Pitch page's "Note editor" button calls it.
+    std::function<void()> openNoteEditor;
+    // Roomtune: the song's key (Key and Scale follow it while Follow Key is on), and whether the track is being
+    // recorded or monitored live (Lyricore then runs in Tracking mode's low latency, the Best engine paused). Message thread.
+    void setHostKey(int root, bool minor);
+    void setHostLive(bool live) { engine_->setHostLive(live); }
     // Signal taps for the visual displays: before and after the vocal chain.
     const AnalyserTap& tapIn() const noexcept { return tapIn_; }
     const AnalyserTap& tapOut() const noexcept { return tapOut_; }

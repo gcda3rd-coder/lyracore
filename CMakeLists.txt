@@ -32,12 +32,26 @@ add_library(lyricore_params STATIC Shared_Parameters/src/ParamMath.cpp)
 target_include_directories(lyricore_params PUBLIC Shared_Parameters/include)
 target_compile_options(lyricore_params PRIVATE ${LYRICORE_WARNINGS})
 
+# ---- WORLD vocoder (M. Morise, modified BSD; Shared_DSP/third_party/world): Tune Sound "Best"
+add_library(lyricore_world STATIC
+    Shared_DSP/third_party/world/cheaptrick.cpp Shared_DSP/third_party/world/common.cpp Shared_DSP/third_party/world/d4c.cpp
+    Shared_DSP/third_party/world/fft.cpp Shared_DSP/third_party/world/matlabfunctions.cpp
+    Shared_DSP/third_party/world/synthesisrealtime.cpp)
+target_include_directories(lyricore_world PUBLIC Shared_DSP/third_party/world)
+set_target_properties(lyricore_world PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
+if(MSVC)
+    target_compile_options(lyricore_world PRIVATE /W0)
+else()
+    target_compile_options(lyricore_world PRIVATE -w)
+endif()
+
 # ---- Shared DSP
 add_library(lyricore_dsp STATIC
     Shared_DSP/src/Oversampler.cpp
     Shared_DSP/src/Fft.cpp
     Shared_DSP/src/modules/IntelligentModules.cpp
     Shared_DSP/src/modules/PitchModule.cpp
+    Shared_DSP/src/modules/WorldTune.cpp
     Morph_Engine/src/MorphEngine.cpp
     Shared_DSP/src/modules/EqModules.cpp
     Shared_DSP/src/modules/DynamicsModules.cpp
@@ -46,7 +60,8 @@ add_library(lyricore_dsp STATIC
     Shared_DSP/src/presets/Presets.cpp
     Shared_DSP/src/presets/FactoryPresets.cpp)
 target_include_directories(lyricore_dsp PUBLIC Shared_DSP/include Morph_Engine/include)
-target_link_libraries(lyricore_dsp PUBLIC lyricore_params)
+find_package(Threads REQUIRED)
+target_link_libraries(lyricore_dsp PUBLIC lyricore_params lyricore_world Threads::Threads)
 target_compile_options(lyricore_dsp PRIVATE ${LYRICORE_WARNINGS})
 
 if(LYRICORE_BUILD_TOOLS)

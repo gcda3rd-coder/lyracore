@@ -58,6 +58,7 @@ Lyricore is free and open-source software under the **GNU Affero General Public 
 
 * Anyone may use, study, modify and share Lyricore. Anyone who distributes a binary (including a modified one) must also offer the complete corresponding source under the same licence.
 * Donations are welcome and allowed. The licence places no limit on them.
+* Tune Sound "Best" uses the WORLD vocoder by Masanori Morise (modified BSD licence, `Shared_DSP/third_party/world/LICENSE.txt`), which must ship with its licence text.
 * The licence covers the code, not the name. "Lyricore" can be protected separately as a trademark.
 
 ## Documentation

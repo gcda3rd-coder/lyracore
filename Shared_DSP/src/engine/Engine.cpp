@@ -144,7 +144,8 @@ void Engine::prepare(double sampleRate, int maxBlockSize) {
         smooth_[p].setImmediate(cache_.v[p]);
     }
     cache_.amount = cache_.pct(Amount);
-    tracking_ = cache_.idx(Mode) == 0;
+    appliedHostLive_ = hostLive_.load(std::memory_order_relaxed);
+    tracking_ = cache_.idx(Mode) == 0 || appliedHostLive_;
     cache_.tracking = tracking_;
     selectOrder(cache_.idx(ChainOrder));
 
@@ -256,6 +257,7 @@ int Engine::computeLatency() const noexcept {
 }
 
 void Engine::drainParameterChanges() noexcept {
+    if (hostLive_.load(std::memory_order_relaxed) != appliedHostLive_ && !pendingGlobal_) requestGlobalChange();
     if (customDirty_.exchange(false, std::memory_order_acquire) && cache_.idx(ChainOrder) == 4) requestGlobalChange();
     state_.forEachChange([this](ParamId p, float v) {
         const ParamDef& d = kParams[p];
@@ -283,6 +285,17 @@ void Engine::drainParameterChanges() noexcept {
             state_.set(PitchFormantKeep, ch.keepFormant ? 1.f : 0.f);
             state_.set(FmtEnable, ch.formantOn ? 1.f : 0.f);
             state_.set(FmtShift, ch.formantShift);
+            if (ch.sound >= 0) state_.set(PitchSound, float(ch.sound));
+            if (ch.scale >= 0) state_.set(PitchScale, float(ch.scale));
+            return;
+        }
+        if (p == PitchVoice) {
+            // the quick voice range writes the two range controls (Custom leaves them); quiet = restored, untouched
+            const int r = int(v + 0.5f);
+            if (state_.takeQuiet(p) || r <= 0) return;
+            static constexpr float lo[] = { 0.f, 50.f, 70.f, 150.f }, hi[] = { 0.f, 500.f, 1000.f, 1600.f };
+            state_.set(PitchRangeLow, lo[std::min(r, 3)]);
+            state_.set(PitchRangeHigh, hi[std::min(r, 3)]);
             return;
         }
         if (p == StMonoCheck) { stereo_.applyDiscrete(cache_); return; }
@@ -341,7 +354,8 @@ void Engine::stepGlobalPhase(int n) noexcept {
 }
 
 void Engine::applyGlobalPending() noexcept {
-    tracking_ = cache_.idx(Mode) == 0;
+    appliedHostLive_ = hostLive_.load(std::memory_order_relaxed);
+    tracking_ = cache_.idx(Mode) == 0 || appliedHostLive_;
     cache_.tracking = tracking_;
     selectOrder(cache_.idx(ChainOrder));
     sat_.selectOversampling(cache_);

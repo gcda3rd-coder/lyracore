@@ -58,8 +58,21 @@ float skewExponent(const lp::ParamDef& d) {
     return std::log(0.5f) / std::log(c);
 }
 
+// On the MPC, Tune Sound starts at Modern: Best (WORLD re-synthesis) is there to choose, but its CPU on the MPC's
+// ARM processor hasn't been measured on a device yet (the desktop default is Best).
+constexpr int kMpcTuneSound = 0;
+// A preset that would start on Best starts on Modern here instead (a preset asking for Classic keeps it).
+inline void mpcTuneSound(lp::ParameterState& st) noexcept {
+    if (st.getInt(lp::PitchSound) == 3) st.setQuiet(lp::PitchSound, float(kMpcTuneSound));
+}
+
 mpc::Param fromDef(const lp::ParamDef& d) {
     using lp::Scale;
+    if (std::string(d.id) == "pitch.sound") {
+        std::vector<std::string> c;
+        for (int k = 0; k < d.numChoices; ++k) c.emplace_back(d.choices[k]);
+        return mpc::choiceParam(d.id, d.name, std::move(c), kMpcTuneSound);
+    }
     switch (d.scale) {
         case Scale::Bool: return mpc::boolParam(d.id, d.name, d.defaultValue >= 0.5f);
         case Scale::Choice: {
@@ -91,6 +104,7 @@ public:
         for (int i = 1; i < lp::kNumParams; ++i) addParam(fromDef(lp::kParams[i]));
 
         lpre::apply(engine_->params(), std::max(0, lpre::find("Clean Start")));   // "Clean Start", as on the desktop
+        mpcTuneSound(engine_->params());
         mirrorAll();
     }
 
@@ -108,6 +122,7 @@ public:
             const int p = int(std::lround(plain));
             if (p >= 0 && p < lpre::count()) {
                 lpre::apply(engine_->params(), p);
+                mpcTuneSound(engine_->params());
                 mirrorAll();   // the screen (and a save made before the next block) shows the preset at once
             }
             return;
@@ -137,7 +152,11 @@ public:
 
         latency_.store(engine_->latencySamples(), std::memory_order_relaxed);
         sinceMirror_ += n;
-        if (sinceMirror_ >= mirrorPeriod_) { sinceMirror_ = 0; mirrorAll(); }
+        // A character chosen since the last block has just written its pitch settings: show them at once, so a
+        // project saved straight away holds the same values on the screen and in Lyricore's extra state.
+        const int character = engine_->params().getInt(lp::PitchCharacter);
+        if (character != mirroredCharacter_) { mirroredCharacter_ = character; sinceMirror_ = 0; mirrorAll(); }
+        else if (sinceMirror_ >= mirrorPeriod_) { sinceMirror_ = 0; mirrorAll(); }
     }
 
     bool formatValue(int index, float plain, std::string& out) override {
@@ -247,6 +266,7 @@ private:
 
     std::unique_ptr<le::Engine> engine_;
     std::atomic<int> latency_ { 0 };
+    int mirroredCharacter_ = -1;
     int mirrorPeriod_ = 2940;
     int sinceMirror_ = 0;
 };

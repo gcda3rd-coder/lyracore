@@ -3,6 +3,7 @@
 // Free software under the GNU Affero General Public License v3 or later; see LICENSE.
 #include <cstddef>
 #include "lyricore/modules/PitchModule.h"
+#include "lyricore/modules/WorldTune.h"
 
 #include "lyricore/dsp/Dynamics.h"
 
@@ -32,7 +33,7 @@ constexpr uint16_t kScaleMasks[11] = {
     (1 << 0) | (1 << 1) | (1 << 3) | (1 << 5) | (1 << 7) | (1 << 8) | (1 << 10),  // Phrygian
 };
 
-constexpr CharacterProfile kCharacters[10] = {
+constexpr CharacterProfile kCharacters[14] = {
     //  speed  hum  trans strength mode keepF  fmtOn  fmtShift
     { 60.f, 60.f, 80.f, 70.f, 0, true, false, 0.f },    // Natural
     { 25.f, 30.f, 40.f, 90.f, 0, true, false, 0.f },    // Modern Rap
@@ -44,11 +45,15 @@ constexpr CharacterProfile kCharacters[10] = {
     { 80.f, 70.f, 120.f, 60.f, 0, true, false, 0.f },   // Vintage
     { 40.f, 40.f, 60.f, 90.f, 0, true, true, -3.f },    // Deep Vocal
     { 30.f, 35.f, 50.f, 90.f, 0, true, true, 2.f },     // Bright Vocal
+    { 80.f, 40.f, 80.f, 70.f, 0, true, false, 0.f },    // Subtle: fixes the odd note
+    { 40.f, 30.f, 60.f, 100.f, 0, true, false, 0.f },   // Smooth
+    { 0.f, 0.f, 0.f, 100.f, 0, true, false, 0.f, 2 },   // Hard Snap: the T-Pain snap, Classic sound
+    { 0.f, 0.f, 0.f, 100.f, 0, true, false, 0.f, 2, 0 },   // Classic 1998: Classic sound, chromatic (every semitone)
 };
 } // namespace
 
 const CharacterProfile& characterProfile(int index) noexcept {
-    return kCharacters[index < 0 ? 0 : (index > 9 ? 9 : index)];
+    return kCharacters[index < 0 ? 0 : (index > 13 ? 13 : index)];
 }
 
 // ============================================================== PitchDetector
@@ -177,6 +182,13 @@ float PitchDetector::detect(const float* x, int W, double sr, float minHz, float
 }
 
 // ============================================================== PitchCorrector
+PitchCorrector::PitchCorrector(const MidiGuide* guide) noexcept : guide_(guide) {}
+PitchCorrector::~PitchCorrector() = default;
+
+int PitchCorrector::maxLatency() const noexcept {
+    return std::max({ latencyMix_, latencyClassic_, world_ ? world_->latency() : 0 });
+}
+
 void PitchCorrector::prepare(const PrepareInfo& info) {
     sr_ = info.sampleRate;
     wetCoef_ = float(1.0 - std::exp(-1.0 / (0.02 * sr_)));   // 20 ms engage/disengage ramp
@@ -197,6 +209,8 @@ void PitchCorrector::prepare(const PrepareInfo& info) {
     latency_ = latencyMix_;
     classic_.prepare(sr_, 70.0, 1000.0);
     latencyClassic_ = classic_.latency();
+    if (!world_) world_ = std::make_unique<WorldTune>();
+    world_->prepare(sr_);
     reset();
 }
 
@@ -227,8 +241,11 @@ void PitchCorrector::selectConfig(const ParamCache& c) noexcept {
     hop_ = (tracking_ ? 128 : 256) * scale;
     latency_ = tracking_ ? latencyTrk_ : latencyMix_;
     // Natural and Classic need a little more look-ahead than Modern: Mix mode only (Tracking keeps its low latency)
-    useClassic_ = c.idx(PitchSound) != 0 && !tracking_;
+    useClassic_ = (c.idx(PitchSound) == 1 || c.idx(PitchSound) == 2) && !tracking_;
     if (useClassic_) latency_ = std::max(latency_, latencyClassic_);
+    // Best: WORLD re-synthesis, Mix mode only (Tracking is for live monitoring and keeps its low latency)
+    useWorld_ = c.idx(PitchSound) == 3 && !tracking_ && world_;
+    if (useWorld_) { latency_ = std::max(latency_, world_->latency()); world_->reset(); }
     if (useClassic_) classic_.prepare(sr_, 70.0, 1000.0);   // only inside the muted transition (allocates nothing new)
     reset();
 }
@@ -256,6 +273,24 @@ void PitchCorrector::update(const ParamCache& c) noexcept {
     engage_ = c.pitchEngage;
     formantShift_ = c.on(FmtEnable) ? c[FmtShift] : 0.f;
     wetTarget_ = std::max(engage_, std::fabs(formantShift_) > 1e-4f ? 1.f : 0.f);
+    if (world_) {
+        WorldTune::Settings ws;
+        ws.key = key_;
+        ws.scaleMask = kScaleMasks[std::clamp(scale_, 0, 10)];
+        ws.midi = midi_;
+        ws.guide = guide_;
+        ws.speedMs = speedMs_;
+        ws.humanize = humanize_;
+        ws.strength = strength_ * engage_;
+        ws.transpose = transpose_ + detune_ / 100.f;
+        ws.robotic = robotic_;
+        ws.tune = pitchOn_ || engage_ > 0.f;
+        ws.formantShift = formantShift_;
+        ws.keepFormant = keepFormant_;
+        ws.minHz = std::max(c[PitchRangeLow], 60.f);
+        ws.maxHz = c[PitchRangeHigh];
+        world_->set(ws);
+    }
     // The analysis window decides the lowest pitch that can be tracked (70 Hz in Mix, 100 Hz in Tracking).
     minHz_ = std::max(c[PitchRangeLow], tracking_ ? 100.f : 70.f);
     maxHz_ = std::max(c[PitchRangeHigh], minHz_ * 2.f);
@@ -404,6 +439,40 @@ float PitchCorrector::markCorr(double ref, double pos, int half, int stride) con
 
 void PitchCorrector::process(float* L, float* R, int n) noexcept {
     if (!active_) return;
+    if (useWorld_) {
+        // Best: the voice (mid) is re-synthesised by WORLD; the side (stereo width, if any) passes delayed
+        float mono[32], tuned[32];
+        for (int i = 0; i < n; ++i) mono[i] = 0.5f * (L[i] + R[i]);
+        world_->process(mono, tuned, n);
+        const int lw = world_->latency();
+        for (int i = 0; i < n; ++i) {
+            const size_t w = size_t(t_ & mask_);
+            inL_[w] = L[i];
+            inR_[w] = R[i];
+            const int64_t src = t_ - lw;
+            if (src >= 0) {
+                const size_t sw = size_t(src & mask_);
+                const float side = 0.5f * (inL_[sw] - inR_[sw]);
+                accL_[sw] = tuned[i] + side;
+                accR_[sw] = tuned[i] - side;
+            }
+            ++t_;
+            const int64_t o = t_ - 1 - latency_;
+            if (o >= 0) {
+                const size_t rr = size_t(o & mask_);
+                wet_ += (wetTarget_ - wet_) * wetCoef_;
+                if (std::fabs(wetTarget_ - wet_) < 1e-5f) wet_ = wetTarget_;
+                L[i] = wet_ * accL_[rr] + (1.f - wet_) * inL_[rr];
+                R[i] = wet_ * accR_[rr] + (1.f - wet_) * inR_[rr];
+                accL_[rr] = accR_[rr] = 0.f;
+            } else {
+                L[i] = R[i] = 0.f;
+            }
+        }
+        outHz_.store(world_->detectedHz(), std::memory_order_relaxed);
+        outCents_.store(world_->correctionCents(), std::memory_order_relaxed);
+        return;
+    }
     if (useClassic_) {
         // the classic correction: its output (classic latency) goes into the ring where the input it came from
         // was written, and is read out at the shared latency with the same wet ramp as Modern

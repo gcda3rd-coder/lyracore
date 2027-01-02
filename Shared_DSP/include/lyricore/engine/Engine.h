@@ -73,6 +73,10 @@ public:
     EngineMeters& meters() noexcept { return meters_; }
 
     void setTempo(double bpm) noexcept { tempo_.store(bpm, std::memory_order_relaxed); }
+    // A host that knows when the track is being recorded or monitored live (Roomtune) asks for Tracking mode's
+    // low latency then, without touching the saved Mode: the chain switches with the usual click-free transition.
+    void setHostLive(bool live) noexcept { hostLive_.store(live, std::memory_order_relaxed); }
+    bool hostLive() const noexcept { return hostLive_.load(std::memory_order_relaxed); }
 
     // Order of the seven re-orderable insert slots used when Chain Order = Custom.
     // Returns false (and changes nothing) unless it is a permutation of 0..6.
@@ -167,6 +171,8 @@ private:
     dsp::DelayLine dryDelay_[2];
     std::atomic<int> latency_{0};
     std::atomic<double> tempo_{120.0};
+    std::atomic<bool> hostLive_{false};
+    bool appliedHostLive_ = false;
 
     // gain-matched bypass: K-weighted loudness of dry and processed signals
     dsp::SvfCoeffs kShelf_, kHp_;

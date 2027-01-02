@@ -4,3 +4,5 @@ src/shared_*.cpp
 build/
 build.log
 dist/
+src/world/
+Content/WORLD-LICENSE.txt

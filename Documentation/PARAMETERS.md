@@ -2,7 +2,7 @@
 
 Generated from `Shared_Parameters/include/lyricore/params/Params.def` by `param_export md`. Do not edit by hand.
 
-186 parameters. Flags: **A** automatable, **M** Sound Morph Wheel can move it, **X** paused in Tracking mode (value kept), **D** desktop edition only.
+188 parameters. Flags: **A** automatable, **M** Sound Morph Wheel can move it, **X** paused in Tracking mode (value kept), **D** desktop edition only.
 
 ## Global
 
@@ -58,7 +58,7 @@ Generated from `Shared_Parameters/include/lyricore/params/Params.def` by `param_
 | 32 | `pitch.rangeLow` | Range Low | 50Hz to 500Hz (log) | 70Hz | A | Lowest pitch the detector tracks |
 | 33 | `pitch.rangeHigh` | Range High | 200Hz to 1.60kHz (log) | 1.00kHz | A | Highest pitch the detector tracks |
 | 34 | `pitch.mode` | Tune Mode | Natural, Robotic | Natural | A | Natural or robotic (stepped, vibrato-flattening) correction |
-| 35 | `pitch.character` | Character | Natural, Modern Rap, Melodic Rap, Hard Tune, R&B, Pop, Robotic, Vintage, Deep Vocal, Bright Vocal | Natural | A | Vocal-character setting: sets speed, humanize, transition and formant together |
+| 35 | `pitch.character` | Character | Natural, Modern Rap, Melodic Rap, Hard Tune, R&B, Pop, Robotic, Vintage, Deep Vocal, Bright Vocal, Subtle, Smooth, Hard Snap, Classic 1998 | Natural | A | Vocal-character setting: sets speed, humanize, transition and formant together |
 | 36 | `pitch.midi` | MIDI Guide | Off / On | Off | AD | Correct to notes from MIDI input (desktop only: MPC effects receive no MIDI) |
 | 37 | `pitch.transpose` | Transpose | -12st to +12st | +0st | A | Shift the corrected pitch by semitones |
 | 38 | `pitch.detune` | Fine Tune | -50ct to +50ct | +0ct | A | Offset the tuning reference in cents |
@@ -313,4 +313,6 @@ Generated from `Shared_Parameters/include/lyricore/params/Params.def` by `param_
 
 | # | ID | Name | Range | Default | Flags | Description |
 |---|---|---|---|---|---|---|
-| 185 | `pitch.sound` | Tune Sound | Modern, Natural, Classic | Modern | A | How the correction is made: Modern (keeps your tone, PSOLA), Natural (classic method that keeps your tone) or Classic (the 1997 hard-tune sound: the voice's tone moves with the pitch). Natural and Classic work in Mix mode; Tracking always uses Modern |
+| 185 | `pitch.sound` | Tune Sound | Modern, Natural, Classic, Best | Best | A | How the correction is made: Best (the voice is rebuilt with only its pitch changed, WORLD vocoder: the cleanest; about 130 ms of latency, which hosts make up for on playback), Modern (keeps your tone, PSOLA), Natural (classic method that keeps your tone) or Classic (the 1997 hard-tune sound: the voice's tone moves with the pitch). Natural, Classic and Best work in Mix mode; Tracking (live) always uses Modern |
+| 186 | `pitch.voice` | Voice Range | Custom, Low, Mid, High | Custom | A | Quick voice range: Low (50-500 Hz) for deep voices, Mid (70-1000 Hz), High (150-1600 Hz) for high ones; sets Range Low and Range High. Custom leaves them as set |
+| 187 | `pitch.followKey` | Follow Key | Off / On | On | AD | In Roomtune Studio Suite: Key and Scale follow the song's key (the Key box) whenever it changes. Other hosts don't share their key, so it does nothing there |

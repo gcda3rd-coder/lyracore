@@ -20,9 +20,11 @@ inline constexpr const char* kScale[]       = { "Chromatic", "Major", "Minor", "
                                                 "Maj Pent", "Min Pent", "Blues", "Dorian", "Mixolyd",
                                                 "Phrygian" };
 inline constexpr const char* kPitchMode[]   = { "Natural", "Robotic" };
-inline constexpr const char* kTuneSound[]   = { "Modern", "Natural", "Classic" };
+inline constexpr const char* kTuneSound[]   = { "Modern", "Natural", "Classic", "Best" };
+inline constexpr const char* kVoiceRange[]  = { "Custom", "Low", "Mid", "High" };
 inline constexpr const char* kCharacter[]   = { "Natural", "Modern Rap", "Melodic Rap", "Hard Tune", "R&B",
-                                                "Pop", "Robotic", "Vintage", "Deep Vocal", "Bright Vocal" };
+                                                "Pop", "Robotic", "Vintage", "Deep Vocal", "Bright Vocal",
+                                                "Subtle", "Smooth", "Hard Snap", "Classic 1998" };
 
 inline constexpr const char* kSlope[]       = { "12 dB", "24 dB", "36 dB", "48 dB" };
 inline constexpr const char* kBandType[]    = { "Bell", "Lo Shelf", "Hi Shelf", "Notch" };

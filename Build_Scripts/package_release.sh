@@ -31,6 +31,7 @@ GUI=(); [[ -z "${DISPLAY:-}" ]] && GUI=(xvfb-run -a)
 "${GUI[@]}" build-desktop/Desktop/lyricore_host_check_artefacts/Release/lyricore_host_check "$D/Lyricore.vst3" | tail -1
 if [[ -n "${PLUGINVAL:-}" ]]; then "${GUI[@]}" "$PLUGINVAL" --strictness-level 10 --timeout-ms 900000 --validate "$D/Lyricore.vst3" | tail -1; fi
 cp LICENSE "$D/"
+cp Shared_DSP/third_party/world/LICENSE.txt "$D/WORLD-LICENSE.txt"
 cp "Documentation/RELEASE_$VER.md" "$D/RELEASE_NOTES.md"
 cat > "$D/INSTALL.txt" <<EOF
 Lyricore Vocal Suite $VER - Linux x86-64 (VST3 + Standalone)

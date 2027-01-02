@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <memory>
 #include <cstdint>
 #include <vector>
 
@@ -55,15 +56,18 @@ private:
     std::atomic<uint32_t> bits_[4] = {};
 };
 
+class WorldTune;
+
 class PitchCorrector final : public Module {
 public:
-    explicit PitchCorrector(const MidiGuide* guide = nullptr) noexcept : guide_(guide) {}
+    explicit PitchCorrector(const MidiGuide* guide = nullptr) noexcept;
+    ~PitchCorrector() override;
     void prepare(const PrepareInfo& info) override;
     void reset() noexcept override;
     void update(const ParamCache& c) noexcept override;
     void process(float* L, float* R, int n) noexcept override;
     int latency() const noexcept override { return active_ ? latency_ : 0; }
-    int maxLatency() const noexcept { return std::max(latencyMix_, latencyClassic_); }
+    int maxLatency() const noexcept;
     // Latency-changing: called by the engine only while its output is muted.
     void selectConfig(const ParamCache& c) noexcept;
 
@@ -116,6 +120,9 @@ private:
     classictune::Corrector classic_;
     int sound_ = 0, latencyClassic_ = 0;
     bool useClassic_ = false;
+    // Tune Sound Best (Mix mode): WORLD re-synthesis on its own thread (WorldTune.h)
+    std::unique_ptr<WorldTune> world_;
+    bool useWorld_ = false;
     // Wet amount: 0 = the delayed input passes through untouched (Morph Wheel on but not at Hard Tune,
     // Formant at 0 st), 1 = resynthesised. Ramped so engaging never clicks.
     float wet_ = 0.f, wetTarget_ = 0.f, wetCoef_ = 0.f;
@@ -123,7 +130,8 @@ private:
 };
 
 // Vocal character settings (pitch.character): values written into the parameters when chosen.
-struct CharacterProfile { float speed, humanize, transition, strength; int mode; bool keepFormant; bool formantOn; float formantShift; };
+struct CharacterProfile { float speed, humanize, transition, strength; int mode; bool keepFormant; bool formantOn; float formantShift;
+                          int sound = -1, scale = -1; };   // sound / scale: -1 = leave as set
 const CharacterProfile& characterProfile(int index) noexcept;
 
 } // namespace lyricore::modules

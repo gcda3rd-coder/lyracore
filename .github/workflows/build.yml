@@ -107,6 +107,7 @@ jobs:
           cp -R "$ART/AU" out/ 2>/dev/null || true
           cp -R pluginval-logs out/ 2>/dev/null || true
           cp LICENSE README.md "docs/Lyricore Manual.pdf" out/
+          cp Shared_DSP/third_party/world/LICENSE.txt out/WORLD-LICENSE.txt
 
       - uses: actions/upload-artifact@v4
         if: always()

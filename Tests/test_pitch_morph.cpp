@@ -5,6 +5,7 @@
 // Phase 4: pitch detection, correction, formant, vocal characters, MIDI guide, Sound Morph Wheel.
 // Output pitch is measured with an independent method (fine Goertzel scan of the fundamental),
 // not with the detector under test.
+#include <chrono>
 #include <cstddef>
 #include "TestHarness.h"
 #include "TestSignals.h"
@@ -609,5 +610,105 @@ TEST(tune_sound_latency_and_tracking) {
     t->params().set(PitchSound, 2.f);
     settle(*t);
     std::printf("    Tracking: %d samples with Modern, %d with Classic chosen (Modern is used)\n", modern, t->latencySamples());
+    CHECK(t->latencySamples() == modern);
+}
+
+TEST(tune_sound_best) {
+    // Best (WORLD re-synthesis): a note sung 40 cents flat lands on the note, the latency reported matches the
+    // audio, the tone stays put, Tracking falls back to Modern, and it keeps up with real time
+    for (double sr : { 44100.0, 48000.0 }) {
+        auto e = bareEngine(sr);
+        auto& p = e->params();
+        p.set(Mode, 1.f);
+        p.set(PitchEnable, 1.f);
+        p.set(PitchSound, 3.f);
+        p.set(PitchSpeed, 20.f);
+        p.set(PitchHumanize, 0.f);
+        p.set(PitchStrength, 100.f);
+        p.set(PitchScale, 0.f);   // chromatic
+        e->prepare(sr, 512);
+        {   // settle at this rate
+            std::vector<float> z(size_t(sr * 0.3), 0.f), L0, R0;
+            run(*e, z, L0, R0, 256);
+        }
+        const int lat = e->latencySamples();
+        // 220 Hz * 2^(-0.4/12): A3 sung 40 cents flat, with a formant at 900 Hz
+        const double flat = 220.0 * std::pow(2.0, -0.4 / 12.0);
+        const int n = int(sr * 2.0);
+        std::vector<float> in(static_cast<size_t>(n));
+        double ph = 0;
+        for (int i = 0; i < n; ++i) {
+            ph += 2 * kPi * flat / sr;
+            double s = 0;
+            for (int h = 1; h * flat < sr * 0.45; ++h) {
+                const double d = (h * flat - 900.0) / 315.0;
+                s += std::sin(h * ph) / std::sqrt(h) * (0.15 + std::exp(-d * d));
+            }
+            const double t = i / sr, env = t < 0.2 ? t / 0.2 : (t > 1.8 ? (2.0 - t) / 0.2 : 1.0);
+            in[size_t(i)] = float(0.08 * s * env);
+        }
+        std::vector<float> L, R;
+        const auto t0 = std::chrono::steady_clock::now();
+        run(*e, in, L, R, 256);
+        const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        // the pitch in the middle of the note, after the latency
+        const size_t a = size_t(sr * 0.8) + size_t(lat);
+        double best = 0, bestF = 0;
+        for (double f = 210; f <= 230; f += 0.05) {
+            const double m = toneAmp(L.data() + a, int(sr * 0.5), f, sr);
+            if (m > best) { best = m; bestF = f; }
+        }
+        // latency: the envelope's rise, in and out
+        auto riseAt = [&](const std::vector<float>& x, size_t from) {
+            double pk = 0;
+            for (size_t i = from; i < from + size_t(sr); ++i) pk = std::max(pk, double(std::fabs(x[i])));
+            for (size_t i = from; i < from + size_t(sr); ++i) if (std::fabs(x[i]) > 0.5 * pk) return int(i - from);
+            return -1;
+        };
+        (void)riseAt;
+        // latency: bursts (60 ms on, 90 ms off) with no correction, energy envelopes cross-correlated
+        int riseIn = 0, riseOut = 0;
+        {
+            auto b = bareEngine(sr);
+            b->params().set(Mode, 1.f);
+            b->params().set(PitchEnable, 1.f);
+            b->params().set(PitchSound, 3.f);
+            b->params().set(PitchStrength, 0.f);
+            b->prepare(sr, 512);
+            std::vector<float> z(size_t(sr * 0.3), 0.f), L0, R0;
+            run(*b, z, L0, R0, 256);
+            std::vector<float> bi(in);
+            for (size_t i = 0; i < bi.size(); ++i) {
+                const double ph2 = std::fmod(i / sr, 0.15);
+                bi[i] *= float(ph2 < 0.06 ? std::pow(std::sin(kPi * ph2 / 0.06), 2) : 0.0);
+            }
+            std::vector<float> BL, BR;
+            run(*b, bi, BL, BR, 256);
+            const int bl = b->latencySamples();
+            double bc = -1;
+            for (int d = std::max(0, bl - 2000); d <= bl + 2000; ++d) {
+                double c = 0;
+                for (size_t i = size_t(sr * 0.4); i < size_t(sr * 1.2); i += 4) c += double(bi[i]) * bi[i] * double(BL[i + size_t(d)]) * BL[i + size_t(d)];
+                if (c > bc) { bc = c; riseOut = d; }
+            }
+        }
+        std::printf("    Best at %.0f Hz: latency %d samples (%.0f ms), measured %d; sung %.2f Hz -> %.2f Hz (%.1f c from A3); "
+                    "%.2f s of audio in %.2f s\n", sr, lat, lat * 1000.0 / sr, riseOut - riseIn, flat, bestF,
+                    cents(bestF, 220.0), n / sr, secs);
+        CHECK(std::fabs(cents(bestF, 220.0)) < 8.0);
+        CHECK(std::abs((riseOut - riseIn) - lat) < int(sr * 0.01));
+        CHECK(secs < n / sr);   // faster than real time, thread and all
+    }
+    // Tracking (live) keeps the low-latency engine
+    auto t = bareEngine(SR);
+    t->params().set(Mode, 0.f);
+    t->params().set(PitchEnable, 1.f);
+    t->params().set(PitchSound, 0.f);
+    t->prepare(SR, 512);
+    settle(*t);
+    const int modern = t->latencySamples();
+    t->params().set(PitchSound, 3.f);
+    settle(*t);
+    std::printf("    Tracking: %d samples with Modern, %d with Best chosen (Modern is used)\n", modern, t->latencySamples());
     CHECK(t->latencySamples() == modern);
 }

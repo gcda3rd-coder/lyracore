@@ -66,6 +66,8 @@ std::array<float, kNumParams> target(const ParameterState& state, int index) noe
         { FmtEnable, ch.formantOn ? 1.f : 0.f }, { FmtShift, ch.formantShift } };
     for (const auto& [id, val] : fill)
         if (!listed[id]) v[id] = val;
+    if (ch.sound >= 0 && !listed[PitchSound]) v[PitchSound] = float(ch.sound);
+    if (ch.scale >= 0 && !listed[PitchScale]) v[PitchScale] = float(ch.scale);
     return v;
 }
 } // namespace

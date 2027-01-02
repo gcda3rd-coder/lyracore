@@ -20,4 +20,14 @@ for lib in ("Shared_Parameters", "Shared_DSP", "Morph_Engine"):
     for f in sorted(glob.glob(os.path.join(ROOT, lib, "src", "**", "*.cpp"), recursive=True)):
         shutil.copy(f, os.path.join(SRC, "shared_" + os.path.basename(f)))
         n += 1
-print(f"copied {n} shared sources and the lyricore/ headers into {SRC}")
+# the WORLD vocoder (Tune Sound Best; modified BSD): its sources, and its world/ headers
+wdir = os.path.join(ROOT, "Shared_DSP", "third_party", "world")
+shutil.rmtree(os.path.join(SRC, "world"), ignore_errors=True)
+shutil.copytree(os.path.join(wdir, "world"), os.path.join(SRC, "world"))
+for f in sorted(glob.glob(os.path.join(wdir, "*.cpp"))):
+    shutil.copy(f, os.path.join(SRC, "shared_world_" + os.path.basename(f)))
+    n += 1
+# its licence ships inside the plugin folder (Content/ is copied beside Plugin Skins/)
+os.makedirs(os.path.join(SRC, "..", "Content"), exist_ok=True)
+shutil.copy(os.path.join(wdir, "LICENSE.txt"), os.path.join(SRC, "..", "Content", "WORLD-LICENSE.txt"))
+print(f"copied {n} shared sources and the lyricore/ and world/ headers into {SRC}")

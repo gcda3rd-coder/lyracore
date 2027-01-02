@@ -24,4 +24,9 @@ Supported: 64-bit MPCs (MPC One G2, Live III, XL and other 64-bit models) and th
 is too high for comfortable use; if you try it, use Tracking mode and one instance. Measured CPU: about 4% of one
 desktop core on average, 8.5% for the heaviest preset (Documentation/MPC_PLATFORM.md).
 
+Tune Sound starts on Modern on the MPC. Best (WORLD re-synthesis, the desktop default) can be chosen, but it
+needs far more CPU (about a fifth of a desktop core) and adds about 117 ms of latency, so it is for mixing, not
+for tracking, and has not yet been tried on an MPC. In Tracking mode Best falls back to the Tracking sound.
+Best uses the WORLD vocoder by Masanori Morise (modified BSD licence, included as Content/WORLD-LICENSE.txt in the plugin folder).
+
 Not yet tested on an MPC: compatibility is claimed only after the on-device test.

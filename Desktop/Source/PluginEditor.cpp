@@ -196,6 +196,36 @@ void MainPage::resized() {
 
 // ------------------------------------------------------------------ editor
 namespace {
+// Top of the Pitch page: the note editor (move single sung notes), when the host has one.
+class NoteEditorStrip final : public juce::Component {
+public:
+    explicit NoteEditorStrip(LyricoreProcessor& p) : proc_(p) {
+        open_.setButtonText("Note editor...");
+        open_.setTooltip("See the notes you sang and drag any of them into place (uses the Best engine)");
+        open_.onClick = [this] { if (proc_.openNoteEditor) proc_.openNoteEditor(); };
+        addAndMakeVisible(open_);
+        text_.setColour(juce::Label::textColourId, theme::muted);
+        text_.setFont(juce::FontOptions(12.5f));
+        addAndMakeVisible(text_);
+    }
+    void resized() override {
+        const bool host = static_cast<bool>(proc_.openNoteEditor);
+        open_.setVisible(host);
+        text_.setText(host ? "Move single notes by hand: drag them up or down, snap them to the key, flatten the wobble."
+                           : "Tune Sound Best rebuilds the voice with only its pitch changed (about 130 ms of latency, "
+                             "made up for on playback; use Tracking mode while recording). The note editor, for moving "
+                             "single sung notes, is part of Roomtune Studio Suite.",
+                      juce::dontSendNotification);
+        auto r = getLocalBounds().reduced(10, 8);
+        if (host) { open_.setBounds(r.removeFromLeft(150).withSizeKeepingCentre(150, 30)); r.removeFromLeft(12); }
+        text_.setBounds(r);
+    }
+private:
+    LyricoreProcessor& proc_;
+    juce::TextButton open_;
+    juce::Label text_;
+};
+
 std::unique_ptr<SectionPanel> section(LyricoreProcessor& p, Group g, const juce::String& title = {}) {
     std::vector<LyricoreParameter*> list;
     LyricoreParameter* enable = nullptr;
@@ -249,7 +279,7 @@ LyricoreEditor::LyricoreEditor(LyricoreProcessor& p)
     auto mainPage = std::make_unique<MainPage>(p);
     main_ = mainPage.get();
     tabs_.addTab("Main", bg, mainPage.release(), true);
-    tabs_.addTab("Pitch", bg, page(p, { Group::Pitch, Group::Formant }).release(), true);
+    tabs_.addTab("Pitch", bg, visual(p, { Group::Pitch, Group::Formant }, 50, std::make_unique<NoteEditorStrip>(p)).release(), true);
     tabs_.addTab("Clean-up", bg, visual(p, { Group::Cleanup, Group::DeReverb, Group::DeHarsh, Group::Rider }, 170,
                                         std::make_unique<LevelHistory>(p, LevelHistory::Kind::Gate)).release(), true);
     tabs_.addTab("EQ & De-ess", bg, visual(p, { Group::EQ, Group::DynEQ, Group::DeEsser }, 300, std::make_unique<EqGraph>(p)).release(), true);

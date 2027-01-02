@@ -253,4 +253,8 @@ LYR_FLOAT (EqB6Q,          "eq.b6Q",            "B6 Q",         EQ, Log, 0.1f, 1
 LYR_BOOL  (FloorGuard,     "global.floorGuard", "Floor Guard",  Global, true, pf::A, "Keeps compression from raising background hiss and hum between phrases")
 
 // ---------------------------------------------------------------- Tune Sound (added in 0.12)
-LYR_CHOICE(PitchSound,     "pitch.sound",       "Tune Sound",   Pitch, kTuneSound, 0, pf::A, "How the correction is made: Modern (keeps your tone, PSOLA), Natural (classic method that keeps your tone) or Classic (the 1997 hard-tune sound: the voice's tone moves with the pitch). Natural and Classic work in Mix mode; Tracking always uses Modern")
+LYR_CHOICE(PitchSound,     "pitch.sound",       "Tune Sound",   Pitch, kTuneSound, 3, pf::A, "How the correction is made: Best (the voice is rebuilt with only its pitch changed, WORLD vocoder: the cleanest; about 130 ms of latency, which hosts make up for on playback), Modern (keeps your tone, PSOLA), Natural (classic method that keeps your tone) or Classic (the 1997 hard-tune sound: the voice's tone moves with the pitch). Natural, Classic and Best work in Mix mode; Tracking (live) always uses Modern")
+
+// ---------------------------------------------------------------- Voice Range (added in 0.13)
+LYR_CHOICE(PitchVoice,     "pitch.voice",       "Voice Range",  Pitch, kVoiceRange, 0, pf::A, "Quick voice range: Low (50-500 Hz) for deep voices, Mid (70-1000 Hz), High (150-1600 Hz) for high ones; sets Range Low and Range High. Custom leaves them as set")
+LYR_BOOL  (PitchFollowKey, "pitch.followKey",   "Follow Key", Pitch, true, pf::A|pf::D, "In Roomtune Studio Suite: Key and Scale follow the song's key (the Key box) whenever it changes. Other hosts don't share their key, so it does nothing there")

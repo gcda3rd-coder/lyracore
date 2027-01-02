@@ -285,6 +285,17 @@ void LyricoreProcessor::setStateInformation(const void* data, int sizeInBytes) {
     }
 }
 
+void LyricoreProcessor::setHostKey(int root, bool minor) {
+    if (engine_->params().get(params::PitchFollowKey) < 0.5f) return;
+    auto setPlain = [this](params::ParamId id, float plain) {
+        auto& prm = *params_[size_t(id)];
+        const float norm = prm.convertTo0to1(plain);
+        if (std::abs(prm.getValue() - norm) > 1e-6f) prm.setValueNotifyingHost(norm);
+    };
+    setPlain(params::PitchKey, float(((root % 12) + 12) % 12));
+    setPlain(params::PitchScale, minor ? 2.f : 1.f);   // Lyricore's scales: 1 Major, 2 Minor
+}
+
 } // namespace lyricore::desktop
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new lyricore::desktop::LyricoreProcessor(); }
